@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { TruckAudioEngine } from './audio';
-import { DELIVERY_CONTRACTS, PARKING_CHALLENGES } from './modes';
+import { CARGO_SPECS, DELIVERY_CONTRACTS, DIESEL_PRICE_INR, PARKING_CHALLENGES } from './modes';
 import {
   createInitialPhysicsState,
   formatGearLabel,
@@ -19,6 +19,7 @@ import { createTrafficSystem, TrafficSystem } from './traffic';
 import { createVolvoFH16Truck, TruckVisualRefs } from './truck';
 import {
   CameraMode,
+  CargoType,
   ControlInput,
   DeliveryContract,
   DriveMode,
@@ -49,11 +50,15 @@ export interface EngineCallbacks {
   onTelemetry: (telemetry: TruckTelemetry) => void;
   onMissionComplete: (info: {
     mode: GameMode;
+    contractId?: string | null;
     title: string;
     reward: number;
+    returnBonus?: number;
+    fuelExpense?: number;
     xp: number;
     cargoIntegrity: number;
   }) => void;
+  onFuelExpense?: (amountRupees: number, liters: number) => void;
   onRefuelComplete?: () => void;
   onShowroomState?: (state: ShowroomStateSnapshot) => void;
   onContextLost?: (lost: boolean) => void;
@@ -98,6 +103,7 @@ export class TruckSimEngine {
   private input: ControlInput = {
     throttle: 0,
     brake: 0,
+    clutch: 0,
     steerLeft: false,
     steerRight: false,
     steerAxis: null,
@@ -123,6 +129,10 @@ export class TruckSimEngine {
   private isPaused = false;
   private isRefueling = false;
   private refuelLiters = 0;
+  private refuelCostRupees = 0;
+  private playerCash = 35000;
+  private pendingFuelCharge = 0;
+  private pendingFuelLiters = 0;
 
   private activeContract: DeliveryContract | null = null;
   private activeParking: ParkingChallenge | null = null;
@@ -139,6 +149,19 @@ export class TruckSimEngine {
     parkingAlignment: 0,
     parkingHoldProgress: 0,
     checkpointHint: 'Follow NH-3 Mountain Highway',
+    stage: 'idle',
+    contractId: null,
+    cargoType: 'cement',
+    cargoLabel: CARGO_SPECS.cement.name,
+    cargoWeightTons: CARGO_SPECS.cement.weightTons,
+    loadProgress: 0,
+    unloadProgress: 0,
+    canUnload: false,
+    deliveryEarned: 0,
+    returnBonusEarned: 0,
+    fuelExpenseInSession: 0,
+    xpEarned: 0,
+    destinationName: 'Himalayan Freight Yard',
   };
 
   private callbacks: EngineCallbacks;
@@ -464,11 +487,16 @@ export class TruckSimEngine {
     this.audio.setMuted(muted);
   }
 
+  public setPlayerCash(cash: number): void {
+    this.playerCash = Math.max(0, cash);
+  }
+
   public startSession(
     mode: GameMode,
     options?: {
       contractId?: string;
       parkingId?: string;
+      cargoType?: CargoType;
       weather?: WeatherType;
       timeOfDay?: number;
       paint?: TruckColorId;
@@ -476,7 +504,6 @@ export class TruckSimEngine {
     }
   ): void {
     this.audio.unlock();
-    this.audio.playEngineStart();
     this.gameMode = mode;
     this.isDriving = true;
     this.isPaused = false;
@@ -488,12 +515,16 @@ export class TruckSimEngine {
       setTransmissionMode(this.physics, options.transmissionMode, this.audio);
     }
 
-    this.physics.fuelPct = 76;
     this.physics.airPressureBar = 9.4;
+    this.physics.truckDamagePct = 0;
+    this.physics.payloadWeightTons = 0;
     this.physics.trailerAttached = true;
     this.truck.trailerGroup.visible = true;
     this.isRefueling = false;
     this.refuelLiters = 0;
+    this.refuelCostRupees = 0;
+    this.pendingFuelCharge = 0;
+    this.pendingFuelLiters = 0;
 
     // Auto-enable wipers if starting in rain/storm and headlights at night
     this.lights.wipers = this.weather === 'rain' || this.weather === 'storm';
@@ -507,25 +538,62 @@ export class TruckSimEngine {
     if (mode === 'delivery' || mode === 'career') {
       const c =
         DELIVERY_CONTRACTS.find((x) => x.id === options?.contractId) || DELIVERY_CONTRACTS[0];
+      const cargoType: CargoType = options?.cargoType ?? c.defaultCargo;
+      const spec = CARGO_SPECS[cargoType];
       this.activeContract = c;
-      this.placeTruckOnSpline(c.startS);
-      this.cameraMode = 'cockpit';
+
+      // Stage 1: Blue Volvo FH16 500 starts parked in the Loading Yard with engine OFF
+      const lb = this.world.loadingBayPos;
+      spawnTruckAt(this.physics, lb.x, lb.y, lb.z, lb.heading, 'D');
+      this.physics.engineOn = false;
+      this.physics.rpm = 0;
+      this.physics.fuelPct = c.startingFuelPct;
+      this.physics.payloadWeightTons = 0;
+      this.truck.setCargoVisual(cargoType, 0);
+
+      // Exterior walk-up view beside parked truck & loading yard warehouse
+      this.resetGameplayCameraDefaults();
+      this.cameraMode = 'orbit';
+      this.cameraOrbitPreset = 'free';
+      this.orbitYawOffset = -0.82;
+      this.targetOrbitYawOffset = -0.82;
+      this.orbitPitch = 0.2;
+      this.targetOrbitPitch = 0.2;
+      this.orbitDist = 15.6;
+      this.targetOrbitDist = 15.6;
       this.showHudMirrors = true;
+
       this.mission = {
         active: true,
         completed: false,
         failed: false,
         title: c.title,
-        subtitle: `${c.cargo} (${c.weightTons}T) → ${c.destinationName}`,
-        distanceRemainingM: Math.max(0, c.targetS - c.startS),
+        subtitle: `${spec.name} (${spec.weightTons}T) → ${c.destinationName}`,
+        distanceRemainingM: Math.round(c.distanceKm * 1000),
         cargoIntegrity: 100,
         timeRemainingSec: c.timeLimitSec,
         rewardEarned: 0,
         parkingAlignment: 0,
         parkingHoldProgress: 0,
-        checkpointHint: `Deliver to ${c.destinationName}`,
+        checkpointHint: 'Step 1: Enter the Volvo FH16 driver cabin',
+        stage: 'parked_outside',
+        contractId: c.id,
+        cargoType,
+        cargoLabel: spec.name,
+        cargoWeightTons: spec.weightTons,
+        loadProgress: 0,
+        unloadProgress: 0,
+        canUnload: false,
+        deliveryEarned: 0,
+        returnBonusEarned: 0,
+        fuelExpenseInSession: 0,
+        xpEarned: 0,
+        destinationName: c.destinationName,
       };
     } else if (mode === 'parking') {
+      this.audio.playEngineStart();
+      this.physics.fuelPct = 76;
+      this.truck.setCargoVisual(null, 0);
       const p =
         PARKING_CHALLENGES.find((x) => x.id === options?.parkingId) || PARKING_CHALLENGES[0];
       this.activeParking = p;
@@ -537,6 +605,7 @@ export class TruckSimEngine {
         p.startOffset.heading,
         p.bayIndex === 1 ? 'R' : 'D'
       );
+      this.resetGameplayCameraDefaults();
       this.cameraMode = 'chase';
       this.showHudMirrors = true;
       this.mission = {
@@ -552,10 +621,27 @@ export class TruckSimEngine {
         parkingAlignment: 0,
         parkingHoldProgress: 0,
         checkpointHint: 'Align inside yellow bay & come to a full stop',
+        stage: 'delivering',
+        contractId: null,
+        cargoType: 'cement',
+        cargoLabel: 'Standard Semi-Trailer',
+        cargoWeightTons: 20,
+        loadProgress: 100,
+        unloadProgress: 0,
+        canUnload: false,
+        deliveryEarned: 0,
+        returnBonusEarned: 0,
+        fuelExpenseInSession: 0,
+        xpEarned: 0,
+        destinationName: p.title,
       };
     } else {
-      // Free Drive — spawn cleanly on NH-3 right ahead of the Petrol Station Entrance & Signs!
+      // Free Drive — spawn cleanly on NH-3 right ahead of the IndianOil Diesel Station Entrance & Signs!
+      this.audio.playEngineStart();
+      this.physics.fuelPct = 76;
+      this.truck.setCargoVisual(null, 0);
       this.placeTruckOnSpline(6);
+      this.resetGameplayCameraDefaults();
       this.cameraMode = 'cockpit';
       this.showHudMirrors = true;
       this.mission = {
@@ -571,13 +657,121 @@ export class TruckSimEngine {
         parkingAlignment: 0,
         parkingHoldProgress: 0,
         checkpointHint: 'Open Himalayan Highway',
+        stage: 'idle',
+        contractId: null,
+        cargoType: 'cement',
+        cargoLabel: 'Box Trailer',
+        cargoWeightTons: 18,
+        loadProgress: 0,
+        unloadProgress: 0,
+        canUnload: false,
+        deliveryEarned: 0,
+        returnBonusEarned: 0,
+        fuelExpenseInSession: 0,
+        xpEarned: 0,
+        destinationName: 'NH-3 Himalayas',
       };
     }
 
-    this.resetGameplayCameraDefaults();
     this.truck.setCockpitView(this.isDriving && this.cameraMode === 'cockpit');
     this.syncTruckTransforms();
     this.snapCameraImmediate();
+    this.emitTelemetry(performance.now());
+  }
+
+  // Interactive Career Mission Stage Controls
+  public enterCabin(): void {
+    this.audio.unlock();
+    if (!this.mission.active || this.mission.stage !== 'parked_outside') return;
+    this.audio.playGearShift(false, false);
+    this.mission.stage = 'in_cabin_engine_off';
+    this.mission.checkpointHint = 'Step 2: Press Start Engine to ignite Volvo D16K 500 HP';
+    this.setCameraMode('cockpit');
+    this.emitTelemetry(performance.now());
+  }
+
+  public startTruckEngine(): void {
+    this.audio.unlock();
+    if (!this.physics.engineOn) {
+      this.physics.engineOn = true;
+      this.physics.rpm = 650;
+      this.audio.playEngineStart();
+    }
+    if (this.mission.active && this.mission.stage === 'in_cabin_engine_off') {
+      this.mission.stage = 'select_cargo';
+      this.mission.checkpointHint = 'Step 3: Choose cargo & start forklift loading';
+    }
+    this.emitTelemetry(performance.now());
+  }
+
+  public toggleEngine(): void {
+    this.audio.unlock();
+    if (this.mission.active && this.mission.stage === 'in_cabin_engine_off') {
+      this.startTruckEngine();
+      return;
+    }
+    if (this.mission.active && this.mission.stage === 'parked_outside') {
+      return;
+    }
+    if (this.physics.engineOn) {
+      this.physics.engineOn = false;
+      this.audio.playAirBrakeHiss(0.24);
+    } else {
+      this.physics.engineOn = true;
+      this.physics.rpm = 650;
+      this.audio.playEngineStart();
+    }
+    this.emitTelemetry(performance.now());
+  }
+
+  public selectCargoType(cargo: CargoType): void {
+    this.audio.unlock();
+    if (!this.mission.active || this.mission.stage !== 'select_cargo') return;
+    const spec = CARGO_SPECS[cargo];
+    this.mission.cargoType = cargo;
+    this.mission.cargoLabel = spec.name;
+    this.mission.cargoWeightTons = spec.weightTons;
+    this.mission.subtitle = `${spec.name} (${spec.weightTons}T) → ${this.mission.destinationName}`;
+    this.truck.setCargoVisual(cargo, 0);
+    this.emitTelemetry(performance.now());
+  }
+
+  public beginCargoLoading(): void {
+    this.audio.unlock();
+    if (!this.mission.active || this.mission.stage !== 'select_cargo') return;
+    this.mission.stage = 'loading';
+    this.mission.loadProgress = 0;
+    this.mission.checkpointHint = `Forklift loading ${this.mission.cargoLabel} onto trailer...`;
+    // Smoothly frame the warehouse, 3D workers & forklift loading the flatbed trailer
+    this.cameraMode = 'orbit';
+    this.cameraOrbitPreset = 'free';
+    this.truck.setCockpitView(false);
+    this._camPos.copy(this.camera.position);
+    this.camBlendTimer = 0.7;
+    this.targetOrbitYawOffset = -1.08;
+    this.targetOrbitPitch = 0.28;
+    this.targetOrbitDist = 17.5;
+    this.audio.playAirBrakeHiss(0.28);
+    this.emitTelemetry(performance.now());
+  }
+
+  public beginCargoUnloading(): void {
+    this.audio.unlock();
+    if (!this.mission.active || this.mission.stage !== 'ready_to_unload') return;
+    this.mission.stage = 'unloading';
+    this.mission.canUnload = false;
+    this.mission.unloadProgress = 0;
+    this.mission.checkpointHint = `Unloading ${this.mission.cargoLabel} at ${this.mission.destinationName}...`;
+    // Frame the destination depot forklift & worker unloading the trailer
+    this.cameraMode = 'orbit';
+    this.cameraOrbitPreset = 'free';
+    this.truck.setCockpitView(false);
+    this._camPos.copy(this.camera.position);
+    this.camBlendTimer = 0.7;
+    this.targetOrbitYawOffset = 1.05;
+    this.targetOrbitPitch = 0.26;
+    this.targetOrbitDist = 16.5;
+    this.audio.playAirBrakeHiss(0.32);
     this.emitTelemetry(performance.now());
   }
 
@@ -587,10 +781,12 @@ export class TruckSimEngine {
     this.showRearCam = false;
     this.input.throttle = 0;
     this.input.brake = 0;
+    this.input.clutch = 0;
     this.input.steerLeft = false;
     this.input.steerRight = false;
     this.input.steerAxis = null;
     this.input.horn = false;
+    this.truck.setCargoVisual(null, 0);
     this.truck.setCockpitView(false);
     this.placeTruckOnSpline(6);
     this.syncTruckTransforms();
@@ -731,6 +927,18 @@ export class TruckSimEngine {
     if (this.mission.active) {
       this.mission.cargoIntegrity = Math.max(20, Math.min(100, saved.cargoIntegrity));
       this.mission.timeRemainingSec = Math.max(25, saved.timeRemainingSec);
+      if (this.activeContract) {
+        const cargo: CargoType = saved.cargoType ?? this.activeContract.defaultCargo;
+        const spec = CARGO_SPECS[cargo];
+        this.mission.cargoType = cargo;
+        this.mission.cargoLabel = spec.name;
+        this.mission.cargoWeightTons = spec.weightTons;
+        this.mission.stage = 'delivering';
+        this.mission.loadProgress = 100;
+        this.physics.engineOn = true;
+        this.physics.payloadWeightTons = spec.weightTons;
+        this.truck.setCargoVisual(cargo, 100);
+      }
     }
 
     this.setCameraMode(saved.cameraMode);
@@ -1200,6 +1408,7 @@ export class TruckSimEngine {
   private getMergedInput(): ControlInput {
     const kGas = this.keys.has('KeyW') || this.keys.has('ArrowUp') ? 1 : 0;
     const kBrake = this.keys.has('KeyS') || this.keys.has('ArrowDown') ? 1 : 0;
+    const kClutch = this.keys.has('KeyC') ? 1 : 0;
     const kLeft = this.keys.has('KeyA') || this.keys.has('ArrowLeft');
     const kRight = this.keys.has('KeyD') || this.keys.has('ArrowRight');
     const kHorn = this.keys.has('KeyH');
@@ -1207,6 +1416,7 @@ export class TruckSimEngine {
     return {
       throttle: Math.max(this.input.throttle, kGas),
       brake: Math.max(this.input.brake, kBrake),
+      clutch: Math.max(this.input.clutch, kClutch),
       steerLeft: this.input.steerLeft || kLeft,
       steerRight: this.input.steerRight || kRight,
       steerAxis: kLeft || kRight ? null : this.input.steerAxis,
@@ -1294,21 +1504,38 @@ export class TruckSimEngine {
       );
       this.world.setNightMode(envState.nightFactor);
       this.world.setRoadWetness(envState.wetness);
+      this.world.updateEnvironment(
+        dt,
+        this.elapsedSec,
+        this.physics.x,
+        this.physics.y,
+        this.physics.z
+      );
 
       // Update AI Traffic
       this.traffic.update(dt, this.physics.x, this.physics.z, envState.nightFactor);
 
-      // Step Truck Physics
-      const mergedInput = this.isDriving
-        ? this.getMergedInput()
-        : {
-            throttle: 0,
-            brake: 1,
-            steerLeft: false,
-            steerRight: false,
-            steerAxis: null,
-            horn: false,
-          };
+      // Step Truck Physics (lock drivetrain during yard boarding, cargo selection, forklift loading & unloading)
+      const drivingLocked =
+        this.mission.active &&
+        (this.mission.stage === 'parked_outside' ||
+          this.mission.stage === 'in_cabin_engine_off' ||
+          this.mission.stage === 'select_cargo' ||
+          this.mission.stage === 'loading' ||
+          this.mission.stage === 'unloading');
+
+      const mergedInput: ControlInput =
+        this.isDriving && !drivingLocked
+          ? this.getMergedInput()
+          : {
+              throttle: 0,
+              brake: 1,
+              clutch: 0,
+              steerLeft: false,
+              steerRight: false,
+              steerAxis: null,
+              horn: this.isDriving ? this.getMergedInput().horn : false,
+            };
 
       const wetGrip = this.weather === 'storm' ? 0.74 : this.weather === 'rain' ? 0.84 : 1.0;
       const stepRes = stepTruckPhysics(
@@ -1321,31 +1548,78 @@ export class TruckSimEngine {
         wetGrip
       );
 
-      // Progressive Indian Petrol Pump Diesel Refueling when truck parks inside either canopy bay
+      // Animate Loading Yard Forklift, Yard Workers & Destination Unloading Forklifts
+      this.world.updateYardAnimation(
+        dt,
+        this.elapsedSec,
+        this.mission.active && this.mission.stage === 'loading',
+        this.mission.loadProgress,
+        this.mission.cargoType,
+        this.activeContract?.id ?? null,
+        this.mission.active && this.mission.stage === 'unloading',
+        this.mission.unloadProgress
+      );
+
+      // Progressive IndianOil Highway Diesel Refueling with Real Game-Money Deduction (₹90/L)
       if (this.isDriving) {
         const dxPump = Math.abs(this.physics.x - this.world.refuelPosition.x);
         const dzPump = Math.abs(this.physics.z - this.world.refuelPosition.z);
         const inFuelBay = dxPump < 6.4 && dzPump < 11.8;
         const stoppedAtPump = inFuelBay && Math.abs(this.physics.speedMs) < 1.8;
-        if (stoppedAtPump && this.physics.fuelPct < 99.85) {
+        if (stoppedAtPump && this.physics.fuelPct < 99.85 && this.playerCash >= 1) {
           this.isRefueling = true;
-          const addedPct = Math.min(100 - this.physics.fuelPct, dt * 12.5);
-          this.physics.fuelPct = Math.min(100, this.physics.fuelPct + addedPct);
-          this.refuelLiters += addedPct * 6.0; // 600L Volvo FH16 twin diesel tank
-          if (this.physics.fuelPct >= 99.95) {
-            this.physics.fuelPct = 100;
+          const desiredPct = Math.min(100 - this.physics.fuelPct, dt * 11.5);
+          const maxAffordableLiters = this.playerCash / DIESEL_PRICE_INR;
+          const actualLiters = Math.min(desiredPct * 6.0, maxAffordableLiters);
+          const actualPct = actualLiters / 6.0;
+          const stepCost = actualLiters * DIESEL_PRICE_INR;
+
+          if (actualLiters > 0.001) {
+            this.physics.fuelPct = Math.min(100, this.physics.fuelPct + actualPct);
+            this.refuelLiters += actualLiters;
+            this.refuelCostRupees += stepCost;
+            this.mission.fuelExpenseInSession += stepCost;
+            this.playerCash = Math.max(0, this.playerCash - stepCost);
+            this.pendingFuelCharge += stepCost;
+            this.pendingFuelLiters += actualLiters;
+            if (this.pendingFuelCharge >= 90) {
+              const bill = Math.round(this.pendingFuelCharge);
+              const lts = this.pendingFuelLiters;
+              this.pendingFuelCharge = 0;
+              this.pendingFuelLiters = 0;
+              this.callbacks.onFuelExpense?.(bill, lts);
+            }
+          }
+
+          if (this.physics.fuelPct >= 99.92 || this.playerCash < 1) {
+            if (this.physics.fuelPct >= 99.92) this.physics.fuelPct = 100;
             this.isRefueling = false;
+            if (this.pendingFuelCharge >= 1) {
+              const bill = Math.round(this.pendingFuelCharge);
+              const lts = this.pendingFuelLiters;
+              this.pendingFuelCharge = 0;
+              this.pendingFuelLiters = 0;
+              this.callbacks.onFuelExpense?.(bill, lts);
+            }
             this.audio.playAirBrakeHiss(0.36);
             this.callbacks.onRefuelComplete?.();
           }
         } else {
+          if (this.isRefueling && this.pendingFuelCharge >= 1) {
+            const bill = Math.round(this.pendingFuelCharge);
+            const lts = this.pendingFuelLiters;
+            this.pendingFuelCharge = 0;
+            this.pendingFuelLiters = 0;
+            this.callbacks.onFuelExpense?.(bill, lts);
+          }
           this.isRefueling = false;
           if (dxPump > 12 || dzPump > 18) {
             this.refuelLiters = 0;
+            this.refuelCostRupees = 0;
           }
         }
 
-        // Update Mission / Delivery / Parking Objectives
+        // Update Mission / Career / Delivery / Parking Objectives
         this.updateMissionLogic(dt, stepRes.impactDamage);
       } else {
         this.isRefueling = false;
@@ -1529,15 +1803,15 @@ export class TruckSimEngine {
       }
     }
 
-    // 4. Keep cleanly inside Atal Rock Tunnel bore & ceiling when either truck or camera is in tunnel
+    // 4. Keep cleanly inside all 3 Mountain Tunnel arches (9.5m radius, 10m crown) without clipping
     const truckSmp = this.world.samples[this.physics.roadIndexHint];
     if (ground.roadSample.isTunnel || truckSmp?.isTunnel) {
       const smp = ground.roadSample.isTunnel ? ground.roadSample : truckSmp;
-      pos.y = Math.min(pos.y, smp.y + 5.4);
+      pos.y = Math.min(pos.y, smp.y + 6.8);
       const dx = pos.x - smp.x;
       const dz = pos.z - smp.z;
       const lat = dx * smp.rx + dz * smp.rz;
-      const maxLat = 5.4;
+      const maxLat = 6.8;
       if (Math.abs(lat) > maxLat) {
         const pull = Math.sign(lat) * (Math.abs(lat) - maxLat);
         pos.x -= smp.rx * pull;
@@ -1855,63 +2129,181 @@ export class TruckSimEngine {
       return;
     }
 
-    if (impactDamage > 0.5) {
-      this.mission.cargoIntegrity = Math.max(0, this.mission.cargoIntegrity - impactDamage * 1.4);
-    }
-
-    this.mission.timeRemainingSec = Math.max(0, this.mission.timeRemainingSec - dt);
-    if (this.mission.timeRemainingSec <= 0) {
-      this.mission.failed = true;
-      this.mission.failReason = 'Delivery time expired on the mountain route.';
-      return;
-    }
-    if (this.mission.cargoIntegrity <= 15) {
-      this.mission.failed = true;
-      this.mission.failReason = 'Cargo severely damaged from collisions.';
-      return;
-    }
-
     if (this.activeContract) {
-      const targetSmp = this.world.getSampleByS(this.activeContract.targetS);
-      this._beaconTarget.set(targetSmp.x, targetSmp.y, targetSmp.z);
-      this.world.updateBeacon(this._beaconTarget, this.elapsedSec, this.isRefueling);
+      const stg = this.mission.stage;
 
-      const dx = this.physics.x - targetSmp.x;
-      const dz = this.physics.z - targetSmp.z;
-      const directDist = Math.hypot(dx, dz);
+      // Stages 1-3: Parked outside, Inside cabin (engine off), Selecting cargo (no timer countdown yet)
+      if (stg === 'parked_outside' || stg === 'in_cabin_engine_off' || stg === 'select_cargo') {
+        this.world.updateBeacon(null, this.elapsedSec, this.isRefueling);
+        return;
+      }
 
-      const currS = this.world.samples[this.physics.roadIndexHint]?.s ?? 0;
-      let splineDist = this.activeContract.targetS - currS;
-      if (splineDist < -this.world.totalLength * 0.5) splineDist += this.world.totalLength;
-      if (splineDist < 0) splineDist = directDist;
-      this.mission.distanceRemainingM = Math.min(directDist, splineDist) < 60 ? directDist : splineDist;
+      // Stage 4: Animated Forklift Loading (0% -> 100%)
+      if (stg === 'loading') {
+        this.world.updateBeacon(null, this.elapsedSec, this.isRefueling);
+        this.mission.loadProgress = Math.min(100, this.mission.loadProgress + dt * 13.8);
+        this.truck.setCargoVisual(this.mission.cargoType, this.mission.loadProgress);
+        this.physics.payloadWeightTons =
+          (this.mission.cargoWeightTons * this.mission.loadProgress) / 100;
 
-      if (directDist < 14) {
-        this.mission.checkpointHint = 'Inside drop zone — slow down & stop!';
-        if (Math.abs(this.physics.speedMs) < 1.6) {
-          this.mission.completed = true;
-          const integrityBonus = Math.round(
-            this.activeContract.reward * (0.65 + (this.mission.cargoIntegrity / 100) * 0.35)
-          );
-          this.mission.rewardEarned = integrityBonus;
-          this.audio.playAirBrakeHiss(0.5);
-          this.callbacks.onMissionComplete({
-            mode: this.gameMode,
-            title: this.activeContract.title,
-            reward: integrityBonus,
-            xp: Math.round(integrityBonus / 25),
-            cargoIntegrity: Math.round(this.mission.cargoIntegrity),
-          });
+        if (this.mission.loadProgress >= 100) {
+          this.mission.loadProgress = 100;
+          this.physics.payloadWeightTons = this.mission.cargoWeightTons;
+          this.mission.stage = 'delivering';
+          this.mission.checkpointHint = `GPS Active — Drive out via IndianOil & NH-3 to ${this.activeContract.destinationName}`;
+          this.audio.playAirBrakeHiss(0.46);
+          this.setCameraMode('cockpit');
         }
-      } else {
-        this.mission.checkpointHint = `Follow NH-3 to ${this.activeContract.destinationName}`;
+        return;
+      }
+
+      // Stage 6: Animated Cargo Unloading at Destination Depot (0% -> 100%)
+      if (stg === 'unloading') {
+        const depot = this.world.deliveryDepots.find((d) => d.contractId === this.activeContract!.id);
+        if (depot) {
+          this._beaconTarget.set(depot.x, depot.y, depot.z);
+          this.world.updateBeacon(this._beaconTarget, this.elapsedSec, this.isRefueling);
+        }
+        this.mission.unloadProgress = Math.min(100, this.mission.unloadProgress + dt * 18.5);
+        const remainingPct = Math.max(0, 100 - this.mission.unloadProgress);
+        this.truck.setCargoVisual(this.mission.cargoType, remainingPct);
+        this.physics.payloadWeightTons = (this.mission.cargoWeightTons * remainingPct) / 100;
+
+        if (this.mission.unloadProgress >= 100) {
+          this.mission.unloadProgress = 100;
+          this.physics.payloadWeightTons = 0;
+          this.truck.setCargoVisual(this.mission.cargoType, 0);
+
+          const spec = CARGO_SPECS[this.mission.cargoType];
+          const deliveryPay = Math.round(
+            this.activeContract.reward *
+              spec.rateMultiplier *
+              (0.68 + (this.mission.cargoIntegrity / 100) * 0.32)
+          );
+          this.mission.deliveryEarned = deliveryPay;
+          this.mission.rewardEarned = deliveryPay;
+          this.mission.stage = 'returning';
+          // Add extra time for the return-to-base journey so driver can refuel & cruise back safely
+          this.mission.timeRemainingSec = Math.max(this.mission.timeRemainingSec, 260);
+          this.mission.checkpointHint =
+            'Cargo Unloaded! Follow Return GPS back to Base Garage (+Return Bonus)';
+          this.audio.playAirBrakeHiss(0.5);
+          this.setCameraMode('cockpit');
+        }
+        return;
+      }
+
+      // Driving stages: Delivering, Ready to Unload, Returning to Base
+      if (impactDamage > 0.5) {
+        if (stg === 'delivering' || stg === 'ready_to_unload') {
+          this.mission.cargoIntegrity = Math.max(
+            0,
+            this.mission.cargoIntegrity - impactDamage * 1.25
+          );
+        }
+      }
+
+      this.mission.timeRemainingSec = Math.max(0, this.mission.timeRemainingSec - dt);
+      if (this.mission.timeRemainingSec <= 0) {
+        this.mission.failed = true;
+        this.mission.failReason = 'Delivery schedule expired on the Himalayan route.';
+        return;
+      }
+      if ((stg === 'delivering' || stg === 'ready_to_unload') && this.mission.cargoIntegrity <= 15) {
+        this.mission.failed = true;
+        this.mission.failReason = 'Cargo severely damaged from collisions.';
+        return;
+      }
+
+      if (stg === 'delivering' || stg === 'ready_to_unload') {
+        const depot = this.world.deliveryDepots.find((d) => d.contractId === this.activeContract!.id);
+        const targetSmp = this.world.getSampleByS(this.activeContract.targetS);
+        const tx = depot ? depot.x : targetSmp.x;
+        const ty = depot ? depot.y : targetSmp.y;
+        const tz = depot ? depot.z : targetSmp.z;
+        this._beaconTarget.set(tx, ty, tz);
+        this.world.updateBeacon(this._beaconTarget, this.elapsedSec, this.isRefueling);
+
+        const directDist = Math.hypot(this.physics.x - tx, this.physics.z - tz);
+        const currS = this.world.samples[this.physics.roadIndexHint]?.s ?? 0;
+        let splineDist = this.activeContract.targetS - currS;
+        if (splineDist < -this.world.totalLength * 0.5) splineDist += this.world.totalLength;
+        if (splineDist < 0) splineDist = directDist;
+        this.mission.distanceRemainingM =
+          Math.min(directDist, splineDist) < 75 ? directDist : splineDist;
+
+        if (directDist < 18.5) {
+          if (Math.abs(this.physics.speedMs) < 1.8) {
+            this.mission.stage = 'ready_to_unload';
+            this.mission.canUnload = true;
+            this.mission.checkpointHint = 'Parked in Delivery Zone — Tap UNLOAD CARGO!';
+          } else {
+            this.mission.stage = 'delivering';
+            this.mission.canUnload = false;
+            this.mission.checkpointHint = 'Inside Delivery Zone — Apply Brakes to stop & unload!';
+          }
+        } else {
+          this.mission.stage = 'delivering';
+          this.mission.canUnload = false;
+          if (this.physics.fuelPct < 22) {
+            this.mission.checkpointHint = 'LOW DIESEL! Stop at IndianOil Station to refuel';
+          } else {
+            this.mission.checkpointHint = `Follow GPS along NH-3 → ${this.activeContract.destinationName}`;
+          }
+        }
+      } else if (stg === 'returning') {
+        const base = this.world.loadingBayPos;
+        this._beaconTarget.set(base.x, base.y, base.z);
+        this.world.updateBeacon(this._beaconTarget, this.elapsedSec, this.isRefueling);
+
+        const directDist = Math.hypot(this.physics.x - base.x, this.physics.z - base.z);
+        this.mission.distanceRemainingM = directDist;
+
+        if (directDist < 15.5) {
+          this.mission.checkpointHint = 'Inside Starting Garage — Stop truck to finish mission!';
+          if (Math.abs(this.physics.speedMs) < 1.8) {
+            const retBonus = this.activeContract.returnBonus;
+            const totalPay = this.mission.deliveryEarned + retBonus;
+            const xpGain = Math.round(totalPay / 22);
+            this.mission.returnBonusEarned = retBonus;
+            this.mission.rewardEarned = totalPay;
+            this.mission.xpEarned = xpGain;
+            this.mission.stage = 'completed';
+            this.mission.completed = true;
+            this.mission.checkpointHint = 'Mission Complete! Next career job unlocked.';
+            this.audio.playAirBrakeHiss(0.55);
+            this.callbacks.onMissionComplete({
+              mode: this.gameMode,
+              contractId: this.activeContract.id,
+              title: this.activeContract.title,
+              reward: totalPay,
+              returnBonus: retBonus,
+              fuelExpense: Math.round(this.mission.fuelExpenseInSession),
+              xp: xpGain,
+              cargoIntegrity: Math.round(this.mission.cargoIntegrity),
+            });
+          }
+        } else if (this.physics.fuelPct < 20) {
+          this.mission.checkpointHint = 'LOW DIESEL! Refuel at IndianOil before entering Garage';
+        } else {
+          this.mission.checkpointHint = 'Return to Base Garage (Himalayan Freight Yard)';
+        }
       }
     } else if (this.activeParking) {
+      if (impactDamage > 0.5) {
+        this.mission.cargoIntegrity = Math.max(0, this.mission.cargoIntegrity - impactDamage * 1.4);
+      }
+      this.mission.timeRemainingSec = Math.max(0, this.mission.timeRemainingSec - dt);
+      if (this.mission.timeRemainingSec <= 0) {
+        this.mission.failed = true;
+        this.mission.failReason = 'Parking timer expired.';
+        return;
+      }
+
       const bay = this.world.parkingBays[this.activeParking.bayIndex];
       this._beaconTarget.set(bay.x, bay.y, bay.z);
       this.world.updateBeacon(this._beaconTarget, this.elapsedSec, this.isRefueling);
 
-      // Compute center of combined tractor-trailer rig
       const rigCenterX =
         this.physics.trailerX + Math.sin(this.physics.trailerHeading) * 3.4;
       const rigCenterZ =
@@ -1922,7 +2314,6 @@ export class TruckSimEngine {
       const dist = Math.hypot(dx, dz);
       this.mission.distanceRemainingM = dist;
 
-      // Heading difference (tractor & trailer vs bay)
       const angleDiff = (a: number, b: number) => {
         let d = a - b;
         while (d > Math.PI) d -= Math.PI * 2;
@@ -1946,13 +2337,15 @@ export class TruckSimEngine {
         this.mission.parkingHoldProgress = Math.min(1, this.mission.parkingHoldProgress + dt / 1.6);
         if (this.mission.parkingHoldProgress >= 1) {
           this.mission.completed = true;
+          this.mission.stage = 'completed';
           this.mission.rewardEarned = this.activeParking.reward;
+          this.mission.xpEarned = Math.round(this.activeParking.reward / 20);
           this.audio.playAirBrakeHiss(0.45);
           this.callbacks.onMissionComplete({
             mode: 'parking',
             title: this.activeParking.title,
             reward: this.activeParking.reward,
-            xp: Math.round(this.activeParking.reward / 20),
+            xp: this.mission.xpEarned,
             cargoIntegrity: Math.round(this.mission.cargoIntegrity),
           });
         }
@@ -1979,7 +2372,15 @@ export class TruckSimEngine {
       this.physics.z - this.world.refuelPosition.z
     );
     const nearRefuel = dxPump < 7.2 && dzPump < 14.5 && this.physics.fuelPct < 99.5;
-    const hasBeacon = this.mission.active && !this.mission.completed && !this.mission.failed;
+    const hasBeacon =
+      this.mission.active &&
+      !this.mission.completed &&
+      !this.mission.failed &&
+      (this.mission.stage === 'delivering' ||
+        this.mission.stage === 'ready_to_unload' ||
+        this.mission.stage === 'unloading' ||
+        this.mission.stage === 'returning' ||
+        this.activeParking !== null);
 
     return {
       speedKmh: Math.abs(this.physics.speedMs) * 3.6,
@@ -1990,11 +2391,14 @@ export class TruckSimEngine {
       gearLabel: formatGearLabel(this.physics.gear, this.physics.transmissionMode),
       shiftHint: this.physics.shiftHint,
       engineBrakeActive: this.physics.engineBrakeActive,
+      clutch: mergedInput.clutch,
       fuelPct: this.physics.fuelPct,
       fuelLitersRemaining: (this.physics.fuelPct / 100) * VOLVO_TANK_LITERS,
       fuelConsumptionLph: this.physics.fuelConsumptionLph,
+      fuelPricePerLiter: DIESEL_PRICE_INR,
       airPressureBar: this.physics.airPressureBar,
       engineTempC: this.physics.engineTempC,
+      truckDamagePct: this.physics.truckDamagePct,
       engineOn: this.physics.engineOn,
       steerAngleNorm: this.physics.steerNorm,
       trailerAngleDeg: THREE.MathUtils.radToDeg(trailerAngle),
@@ -2018,6 +2422,8 @@ export class TruckSimEngine {
       nearRefuel,
       isRefueling: this.isRefueling,
       refuelLiters: this.refuelLiters,
+      refuelCostRupees: Math.round(this.refuelCostRupees),
+      playerCash: Math.round(this.playerCash),
       playerX: this.physics.x,
       playerZ: this.physics.z,
       playerHeading: this.physics.heading,
@@ -2100,6 +2506,9 @@ export class TruckSimEngine {
         break;
       case 'KeyK':
         this.toggleWipers();
+        break;
+      case 'KeyI':
+        this.toggleEngine();
         break;
       default:
         break;

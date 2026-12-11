@@ -126,7 +126,7 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ engine, telemetry, showM
     strokePolyline(mapData.exitRoad, '#38bdf8', Math.max(1.2, 1.8 * scale), false, [4, 4]);
 
     // 4. Main NH-3 Continuous Highway Loop
-    const hwyW = Math.max(5.5, 14.0 * scale);
+    const hwyW = Math.max(6.0, 16.0 * scale);
     strokePolyline(mapData.highwayLoop, '#334155', hwyW + 2, true);
     strokePolyline(mapData.highwayLoop, '#475569', hwyW, true);
     strokePolyline(mapData.highwayLoop, '#f59e0b', Math.max(1, 1.6 * scale), true, [5, 5]);

@@ -13,7 +13,7 @@ import {
   DynamicDashboardTexture,
   DynamicInfotainmentTexture,
 } from './textures';
-import { TRUCK_PAINTS, TruckColorId, TruckTelemetry } from './types';
+import { CargoType, TRUCK_PAINTS, TruckColorId, TruckTelemetry } from './types';
 import { LoadedVehicleInstance, VehicleAssetLoader } from './vehicleAssetLoader';
 import {
   BodyLoftStation,
@@ -32,6 +32,7 @@ export interface TruckVisualRefs {
   trailerWheelSpins: THREE.Group[];
   steeringWheelGroup: THREE.Group;
   gearStickPivot: THREE.Group;
+  pedalClutch: THREE.Mesh;
   pedalBrake: THREE.Mesh;
   pedalGas: THREE.Mesh;
   wiperLeft: THREE.Group;
@@ -56,6 +57,7 @@ export interface TruckVisualRefs {
   cabRoofInterior: THREE.Mesh;
   setPaintColor: (id: TruckColorId) => void;
   setCockpitView: (isCockpit: boolean) => void;
+  setCargoVisual: (cargoType: CargoType | null, fillPct: number) => void;
   loadExternalModels: (loader: VehicleAssetLoader) => Promise<void>;
   isUsingExternalTractor: () => boolean;
   updateVisuals: (
@@ -1100,6 +1102,11 @@ export function createVolvoFH16Truck(
 
   // Animated Automatic Floor Pedals (Brake & Accelerator — RHD)
   const pedalGeo = new THREE.BoxGeometry(0.11, 0.22, 0.03);
+  const pedalClutch = new THREE.Mesh(pedalGeo, aluminumMat);
+  pedalClutch.position.set(0.26, 1.38, -1.58);
+  pedalClutch.rotation.x = -0.35;
+  cabSuspensionGroup.add(pedalClutch);
+
   const pedalBrake = new THREE.Mesh(pedalGeo, aluminumMat);
   pedalBrake.position.set(0.46, 1.38, -1.58);
   pedalBrake.rotation.x = -0.35;
@@ -1335,6 +1342,181 @@ export function createVolvoFH16Truck(
   const reefer = new THREE.Mesh(new THREE.BoxGeometry(1.72, 1.12, 0.42), aluminumMat);
   reefer.position.set(0, 3.25, -1.12);
   trailerGroup.add(reefer);
+
+  // Open Heavy-Duty Flatbed Cargo Bed for Interactive Career Missions (Cement, Sand, Bricks, Steel)
+  const flatbedGroup = new THREE.Group();
+  flatbedGroup.visible = false;
+
+  const deckWoodMat = new THREE.MeshStandardMaterial({ color: 0x5c4632, roughness: 0.86, metalness: 0.05 });
+  const deckSteelMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.5, metalness: 0.65 });
+  const strapOrangeMat = new THREE.MeshStandardMaterial({ color: 0xf97316, roughness: 0.55, metalness: 0.08 });
+  const palletWoodMat = new THREE.MeshStandardMaterial({ color: 0xa16207, roughness: 0.88, metalness: 0.04 });
+  const cementBagMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.86, metalness: 0.04 });
+  const cementBandMat = new THREE.MeshStandardMaterial({ color: 0xeab308, roughness: 0.65, metalness: 0.05 });
+  const sandMat = new THREE.MeshStandardMaterial({ color: 0xd4a359, roughness: 0.96, metalness: 0.02 });
+  const brickMat = new THREE.MeshStandardMaterial({ color: 0xa3331c, roughness: 0.88, metalness: 0.05 });
+  const steelCargoMat = new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.32, metalness: 0.84 });
+
+  const flatbedDeck = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.16, 10.6), deckWoodMat);
+  flatbedDeck.position.set(0, 1.28, 4.35);
+  flatbedDeck.castShadow = !isSoftwareGl;
+  flatbedDeck.receiveShadow = true;
+  flatbedGroup.add(flatbedDeck);
+
+  // Steel headboard rack behind cab
+  const headboard = new THREE.Mesh(new THREE.BoxGeometry(2.54, 1.85, 0.14), deckSteelMat);
+  headboard.position.set(0, 2.28, -0.88);
+  headboard.castShadow = !isSoftwareGl;
+  flatbedGroup.add(headboard);
+
+  // Low drop-side steel rails + stakes along both trailer flanks & rear tailgate
+  for (const side of [-1.24, 1.24]) {
+    const sideBoard = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.44, 10.55), deckSteelMat);
+    sideBoard.position.set(side, 1.56, 4.35);
+    flatbedGroup.add(sideBoard);
+    for (const sz of [-0.6, 1.4, 3.4, 5.4, 7.4, 9.4]) {
+      const stake = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.82, 0.09), chassisMat);
+      stake.position.set(side, 1.76, sz);
+      flatbedGroup.add(stake);
+    }
+  }
+  const tailGate = new THREE.Mesh(new THREE.BoxGeometry(2.54, 0.46, 0.1), deckSteelMat);
+  tailGate.position.set(0, 1.57, 9.6);
+  flatbedGroup.add(tailGate);
+
+  // 5 Progressive 3D Cargo Slots along trailer deck (filled at 20%, 40%, 60%, 80%, 100%)
+  interface CargoSlotRefs {
+    root: THREE.Group;
+    variants: Record<CargoType, THREE.Group>;
+  }
+  const cargoSlots: CargoSlotRefs[] = [];
+  const slotZPositions = [0.25, 2.25, 4.25, 6.25, 8.25];
+  const palletBaseGeo = new THREE.BoxGeometry(2.12, 0.14, 1.66);
+  const cementTierGeo = new THREE.BoxGeometry(1.96, 0.34, 1.52);
+  const cementBandGeo = new THREE.BoxGeometry(2.0, 0.12, 1.55);
+  const sandTroughGeo = new THREE.BoxGeometry(2.24, 0.56, 1.86);
+  const sandMoundGeo = new THREE.ConeGeometry(1.06, 0.92, 7);
+  const brickCubeGeo = new THREE.BoxGeometry(1.98, 1.04, 1.54);
+  const brickStrapGeo = new THREE.BoxGeometry(2.02, 1.08, 0.08);
+  const steelBeamGeo = new THREE.BoxGeometry(0.28, 0.34, 1.84);
+  const steelCoilGeo = new THREE.CylinderGeometry(0.56, 0.56, 0.72, 14);
+  const tieStrapGeo = new THREE.BoxGeometry(2.38, 0.04, 0.08);
+
+  for (const sz of slotZPositions) {
+    const slotRoot = new THREE.Group();
+    slotRoot.position.set(0, 1.36, sz);
+    slotRoot.visible = false;
+
+    // 1. CEMENT BAGS PALLET
+    const cementGrp = new THREE.Group();
+    const cPallet = new THREE.Mesh(palletBaseGeo, palletWoodMat);
+    cPallet.position.y = 0.07;
+    cementGrp.add(cPallet);
+    for (let tier = 0; tier < 3; tier++) {
+      const bagLayer = new THREE.Mesh(cementTierGeo, cementBagMat);
+      bagLayer.position.y = 0.31 + tier * 0.35;
+      bagLayer.castShadow = !isSoftwareGl;
+      cementGrp.add(bagLayer);
+      const band = new THREE.Mesh(cementBandGeo, cementBandMat);
+      band.position.y = 0.31 + tier * 0.35;
+      cementGrp.add(band);
+    }
+    const cStrap = new THREE.Mesh(tieStrapGeo, strapOrangeMat);
+    cStrap.position.y = 1.2;
+    cementGrp.add(cStrap);
+    slotRoot.add(cementGrp);
+
+    // 2. WASHED RIVER SAND BULK HEAP
+    const sandGrp = new THREE.Group();
+    const sBase = new THREE.Mesh(sandTroughGeo, sandMat);
+    sBase.position.y = 0.28;
+    sandGrp.add(sBase);
+    const sHeap = new THREE.Mesh(sandMoundGeo, sandMat);
+    sHeap.scale.set(1.05, 0.92, 0.92);
+    sHeap.position.y = 0.88;
+    sHeap.castShadow = !isSoftwareGl;
+    sandGrp.add(sHeap);
+    slotRoot.add(sandGrp);
+
+    // 3. KILN CLAY RED BRICKS PALLET
+    const bricksGrp = new THREE.Group();
+    const bPallet = new THREE.Mesh(palletBaseGeo, palletWoodMat);
+    bPallet.position.y = 0.07;
+    bricksGrp.add(bPallet);
+    const bCube = new THREE.Mesh(brickCubeGeo, brickMat);
+    bCube.position.y = 0.66;
+    bCube.castShadow = !isSoftwareGl;
+    bricksGrp.add(bCube);
+    for (const bz of [-0.42, 0.42]) {
+      const strap = new THREE.Mesh(brickStrapGeo, deckSteelMat);
+      strap.position.set(0, 0.66, bz);
+      bricksGrp.add(strap);
+    }
+    const bTie = new THREE.Mesh(tieStrapGeo, strapOrangeMat);
+    bTie.position.y = 1.2;
+    bricksGrp.add(bTie);
+    slotRoot.add(bricksGrp);
+
+    // 4. STRUCTURAL TMT STEEL BEAMS & COILS
+    const steelGrp = new THREE.Group();
+    const stPallet = new THREE.Mesh(palletBaseGeo, palletWoodMat);
+    stPallet.position.y = 0.07;
+    steelGrp.add(stPallet);
+    for (const bx of [-0.72, -0.24, 0.24, 0.72]) {
+      const beam = new THREE.Mesh(steelBeamGeo, steelCargoMat);
+      beam.position.set(bx, 0.31, 0);
+      beam.castShadow = !isSoftwareGl;
+      steelGrp.add(beam);
+    }
+    const coil = new THREE.Mesh(steelCoilGeo, steelCargoMat);
+    coil.rotation.z = Math.PI / 2;
+    coil.position.set(0, 0.98, 0);
+    coil.castShadow = !isSoftwareGl;
+    steelGrp.add(coil);
+    const stStrap = new THREE.Mesh(tieStrapGeo, strapOrangeMat);
+    stStrap.position.y = 1.54;
+    steelGrp.add(stStrap);
+    slotRoot.add(steelGrp);
+
+    flatbedGroup.add(slotRoot);
+    cargoSlots.push({
+      root: slotRoot,
+      variants: {
+        cement: cementGrp,
+        sand: sandGrp,
+        bricks: bricksGrp,
+        steel: steelGrp,
+      },
+    });
+  }
+  trailerGroup.add(flatbedGroup);
+
+  const setCargoVisual = (cargoType: CargoType | null, fillPct: number) => {
+    if (!cargoType) {
+      flatbedGroup.visible = false;
+      if (!externalTrailer) {
+        cargoBody.visible = true;
+        reefer.visible = true;
+      }
+      return;
+    }
+    cargoBody.visible = false;
+    reefer.visible = false;
+    flatbedGroup.visible = true;
+    const clampedFill = Math.max(0, Math.min(100, fillPct));
+    for (let i = 0; i < cargoSlots.length; i++) {
+      const slot = cargoSlots[i];
+      const slotPct = Math.max(0, Math.min(1, (clampedFill - i * 20) / 20));
+      slot.root.visible = slotPct > 0.02;
+      if (slot.root.visible) {
+        slot.root.scale.set(1, 0.22 + slotPct * 0.78, 1);
+        slot.variants.cement.visible = cargoType === 'cement';
+        slot.variants.sand.visible = cargoType === 'sand';
+        slot.variants.bricks.visible = cargoType === 'bricks';
+        slot.variants.steel.visible = cargoType === 'steel';
+      }
+    }
+  };
 
   // Trailer chassis spine & side underrun safety bars
   const trailerFrame = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 10.2), chassisMat);
@@ -1610,6 +1792,7 @@ export function createVolvoFH16Truck(
     cabSuspensionGroup.rotation.z = rollRad;
 
     // 5. Animated cockpit pedals
+    pedalClutch.rotation.x = -0.35 - telemetry.clutch * 0.36;
     pedalBrake.rotation.x = -0.35 - brakeVal * 0.36;
     pedalGas.rotation.x = -0.35 - throttleVal * 0.4;
 
@@ -1751,6 +1934,7 @@ export function createVolvoFH16Truck(
     trailerWheelSpins,
     steeringWheelGroup,
     gearStickPivot,
+    pedalClutch,
     pedalBrake,
     pedalGas,
     wiperLeft,
@@ -1775,6 +1959,7 @@ export function createVolvoFH16Truck(
     cabRoofInterior,
     setPaintColor,
     setCockpitView,
+    setCargoVisual,
     loadExternalModels,
     isUsingExternalTractor: () => externalTractor !== null,
     updateVisuals,

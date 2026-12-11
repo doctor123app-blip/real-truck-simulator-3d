@@ -312,44 +312,46 @@ export function createFuelStationCanopyTexture(maxAnisotropy: number): THREE.Can
   canvas.height = 192;
   const ctx = canvas.getContext('2d')!;
 
-  // Authentic Indian highway fuel station canopy fascia (Deep Blue + Saffron Orange + Yellow trim)
-  ctx.fillStyle = '#0c2d57';
-  ctx.fillRect(0, 0, 1024, 192);
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(0, 140, 1024, 30);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, 170, 1024, 22);
+  // Authentic IndianOil-style highway diesel canopy fascia (Saffron Orange + White + Deep Navy)
+  ctx.fillStyle = '#f26522';
+  ctx.fillRect(0, 0, 1024, 126);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 126, 1024, 16);
+  ctx.fillStyle = '#003366';
+  ctx.fillRect(0, 142, 1024, 50);
 
-  // Subtle metallic highlight stripe
-  ctx.fillStyle = 'rgba(255,255,255,0.14)';
-  ctx.fillRect(0, 0, 1024, 14);
+  // Top metallic bevel sheen
+  ctx.fillStyle = 'rgba(255,255,255,0.18)';
+  ctx.fillRect(0, 0, 1024, 12);
 
-  // Emblems on left & right
+  // IndianOil-style twin circular emblems on left & right
   for (const cx of [104, 920]) {
-    ctx.fillStyle = '#facc15';
-    ctx.beginPath();
-    ctx.arc(cx, 72, 42, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = '#ea580c';
-    ctx.beginPath();
-    ctx.arc(cx, 72, 30, 0, Math.PI * 2);
-    ctx.fill();
     ctx.fillStyle = '#ffffff';
-    ctx.font = 'bold 28px "Chakra Petch", sans-serif';
+    ctx.beginPath();
+    ctx.arc(cx, 66, 44, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#f26522';
+    ctx.beginPath();
+    ctx.arc(cx, 66, 36, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#003366';
+    ctx.fillRect(cx - 34, 54, 68, 24);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = 'bold 17px "Chakra Petch", sans-serif';
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
-    ctx.fillText('HP', cx, 74);
+    ctx.fillText('IOCL', cx, 67);
   }
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 56px "Chakra Petch", sans-serif';
+  ctx.font = 'bold 58px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('BHARAT HIGHWAY FUEL STATION', 512, 62);
+  ctx.fillText('IndianOil  ·  HIGHWAY DIESEL', 512, 64);
 
   ctx.fillStyle = '#fde047';
-  ctx.font = 'bold 26px "JetBrains Mono", monospace';
-  ctx.fillText('24×7 HIGH SPEED DIESEL  ·  PETROL  ·  TRUCK BAY', 512, 114);
+  ctx.font = 'bold 24px "JetBrains Mono", monospace';
+  ctx.fillText('24×7 XTRAMILE DIESEL  ·  SERVO LUBE  ·  HEAVY TRUCK BAY', 512, 167);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 }
@@ -360,20 +362,22 @@ export function createFuelPriceTotemTexture(maxAnisotropy: number): THREE.Canvas
   canvas.height = 1024;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0b1e3b';
+  ctx.fillStyle = '#002752';
   ctx.fillRect(0, 0, 512, 1024);
 
   // Header brand block
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(16, 16, 480, 170);
+  ctx.fillStyle = '#f26522';
+  ctx.fillRect(16, 16, 480, 174);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 54px "Chakra Petch", sans-serif';
+  ctx.font = 'bold 58px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('INDIAN FUEL', 256, 78);
+  ctx.fillText('IndianOil', 256, 76);
+  ctx.fillStyle = '#002752';
+  ctx.fillRect(58, 118, 396, 44);
   ctx.fillStyle = '#fde047';
-  ctx.font = 'bold 30px "Chakra Petch", sans-serif';
-  ctx.fillText('NH-3 HIGHWAY PUMP', 256, 140);
+  ctx.font = 'bold 26px "Chakra Petch", sans-serif';
+  ctx.fillText('NH-3 HIMALAYA DIESEL', 256, 141);
 
   const drawRow = (y: number, label: string, price: string, unit: string, ledColor: string) => {
     ctx.fillStyle = '#070b12';
@@ -397,10 +401,10 @@ export function createFuelPriceTotemTexture(maxAnisotropy: number): THREE.Canvas
     ctx.fillText(price, 464, y + 84);
   };
 
-  drawRow(220, 'DIESEL', '89.62', '₹ / LITRE', '#22c55e');
-  drawRow(395, 'PETROL', '96.72', '₹ / LITRE', '#f59e0b');
-  drawRow(570, 'POWER 95', '103.40', '₹ / LITRE', '#38bdf8');
-  drawRow(745, 'ADBLUE', '58.00', '₹ / LITRE', '#facc15');
+  drawRow(220, 'DIESEL', '90.00', '₹ / LITRE', '#22c55e');
+  drawRow(395, 'XP95 PETROL', '96.72', '₹ / LITRE', '#f59e0b');
+  drawRow(570, 'XTRAMILE', '93.40', '₹ / LITRE', '#38bdf8');
+  drawRow(745, 'DEF ADBLUE', '58.00', '₹ / LITRE', '#facc15');
 
   // Bottom 24 HRS OPEN strip
   ctx.fillStyle = '#15803d';
@@ -408,7 +412,7 @@ export function createFuelPriceTotemTexture(maxAnisotropy: number): THREE.Canvas
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 34px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
-  ctx.fillText('OPEN 24 HOURS · AIR · CAFE', 256, 962);
+  ctx.fillText('24×7 OPEN · TRUCK DIESEL', 256, 962);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 }
@@ -422,14 +426,14 @@ export function createFuelDispenserFaceTexture(maxAnisotropy: number): THREE.Can
   ctx.fillStyle = '#e2e8f0';
   ctx.fillRect(0, 0, 256, 512);
 
-  // Top orange canopy header on pump
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(0, 0, 256, 68);
+  // Top IndianOil orange header on pump
+  ctx.fillStyle = '#f26522';
+  ctx.fillRect(0, 0, 256, 70);
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 24px "Chakra Petch", sans-serif';
+  ctx.font = 'bold 22px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('HIGH SPEED DIESEL', 128, 36);
+  ctx.fillText('IndianOil DIESEL', 128, 36);
 
   // Digital LCD readout screen
   ctx.fillStyle = '#091521';
@@ -448,29 +452,28 @@ export function createFuelDispenserFaceTexture(maxAnisotropy: number): THREE.Can
     ctx.textAlign = 'right';
     ctx.fillText(val, 222, y + 6);
   };
-  lcdLine(118, 'SALE ₹', '4,481.00', '#22c55e');
+  lcdLine(118, 'SALE ₹', '4,500.00', '#22c55e');
   lcdLine(174, 'LITRES', '50.00', '#38bdf8');
-  lcdLine(228, 'RATE', '89.62', '#fbbf24');
+  lcdLine(228, 'RATE', '90.00', '#fbbf24');
 
   // Keypad & Grade badges
   ctx.fillStyle = '#1e293b';
   ctx.fillRect(28, 282, 200, 74);
   ctx.fillStyle = '#15803d';
   ctx.fillRect(36, 294, 88, 50);
-  ctx.fillStyle = '#f59e0b';
+  ctx.fillStyle = '#f26522';
   ctx.fillRect(132, 294, 88, 50);
   ctx.fillStyle = '#ffffff';
   ctx.font = 'bold 16px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.fillText('DIESEL', 80, 320);
-  ctx.fillStyle = '#0f172a';
-  ctx.fillText('PETROL', 176, 320);
+  ctx.fillText('XTRA', 176, 320);
 
   // Lower navy steel cabinet panel
-  ctx.fillStyle = '#0f294a';
+  ctx.fillStyle = '#003366';
   ctx.fillRect(14, 376, 228, 122);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(14, 376, 228, 10);
+  ctx.fillStyle = '#f26522';
+  ctx.fillRect(14, 376, 228, 12);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 }
@@ -481,22 +484,22 @@ export function createStationShopTexture(maxAnisotropy: number): THREE.CanvasTex
   canvas.height = 256;
   const ctx = canvas.getContext('2d')!;
 
-  ctx.fillStyle = '#0f294a';
+  ctx.fillStyle = '#003366';
   ctx.fillRect(0, 0, 1024, 256);
-  ctx.fillStyle = '#ea580c';
-  ctx.fillRect(0, 196, 1024, 34);
-  ctx.fillStyle = '#facc15';
-  ctx.fillRect(0, 230, 1024, 26);
+  ctx.fillStyle = '#f26522';
+  ctx.fillRect(0, 194, 1024, 38);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 232, 1024, 24);
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = 'bold 64px "Chakra Petch", sans-serif';
+  ctx.font = 'bold 62px "Chakra Petch", sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('HIGHWAY MART  ·  STATION OFFICE', 512, 86);
+  ctx.fillText('IndianOil  ·  SWAGAT HIGHWAY MART', 512, 86);
 
   ctx.fillStyle = '#fde047';
-  ctx.font = 'bold 30px "JetBrains Mono", monospace';
-  ctx.fillText('FREE AIR & NITROGEN  |  LUBRICANTS  |  RESTROOM  |  TEA', 512, 152);
+  ctx.font = 'bold 28px "JetBrains Mono", monospace';
+  ctx.fillText('SERVO DIESEL OIL  |  FREE AIR  |  DRIVER RESTROOM  |  CHAI', 512, 150);
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
 }
@@ -1729,6 +1732,91 @@ export function createChevronBoardTexture(maxAnisotropy = 4): THREE.CanvasTextur
   ctx.fill();
 
   return configureColorTexture(new THREE.CanvasTexture(canvas), maxAnisotropy);
+}
+
+export function createWaterfallTexture(maxAnisotropy = 4): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 256;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  const grad = ctx.createLinearGradient(0, 0, 256, 0);
+  grad.addColorStop(0, 'rgba(186, 230, 253, 0.05)');
+  grad.addColorStop(0.18, 'rgba(186, 230, 253, 0.72)');
+  grad.addColorStop(0.5, 'rgba(240, 249, 255, 0.94)');
+  grad.addColorStop(0.82, 'rgba(186, 230, 253, 0.72)');
+  grad.addColorStop(1, 'rgba(186, 230, 253, 0.05)');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, 256, 512);
+
+  for (let i = 0; i < 160; i++) {
+    const x = 22 + ((i * 53) % 212);
+    const y = (i * 97) % 512;
+    const h = 44 + (i % 5) * 26;
+    const w = 3 + (i % 5) * 2;
+    const bright = i % 3 === 0 ? 'rgba(255,255,255,0.75)' : 'rgba(125,211,252,0.52)';
+    ctx.fillStyle = bright;
+    ctx.fillRect(x, y, w, h);
+    if (y + h > 512) {
+      ctx.fillRect(x, 0, w, y + h - 512);
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(1, 2.5);
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
+}
+
+export function createTunnelVaultTexture(maxAnisotropy = 4): THREE.CanvasTexture {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext('2d')!;
+
+  ctx.fillStyle = '#3c424b';
+  ctx.fillRect(0, 0, 512, 512);
+
+  const crownGrad = ctx.createLinearGradient(0, 0, 512, 0);
+  crownGrad.addColorStop(0.0, '#64748b');
+  crownGrad.addColorStop(0.14, '#525b68');
+  crownGrad.addColorStop(0.5, '#2b3038');
+  crownGrad.addColorStop(0.86, '#525b68');
+  crownGrad.addColorStop(1.0, '#64748b');
+  ctx.fillStyle = crownGrad;
+  ctx.fillRect(0, 0, 512, 512);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.fillRect(0, 0, 62, 512);
+  ctx.fillRect(450, 0, 62, 512);
+
+  ctx.fillStyle = '#f59e0b';
+  ctx.fillRect(24, 0, 12, 512);
+  ctx.fillRect(476, 0, 12, 512);
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+  for (let y = 0; y < 512; y += 64) {
+    ctx.fillRect(0, y, 512, 5);
+  }
+  for (let i = 0; i < 6500; i++) {
+    const x = (i * 83) % 512;
+    const y = (i * 197) % 512;
+    const v = 50 + ((i * 29) % 45);
+    ctx.fillStyle = `rgba(${v},${v + 2},${v + 5},0.22)`;
+    ctx.fillRect(x, y, 3, 2);
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.ClampToEdgeWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.anisotropy = maxAnisotropy;
+  tex.needsUpdate = true;
+  return tex;
 }
 
 

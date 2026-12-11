@@ -37,9 +37,34 @@ export const TRUCK_PAINTS: TruckPaintSpec[] = [
   { id: 'saffronGold', name: 'Himalayan Saffron', hex: '#d97706', price: 40000 },
 ];
 
+export type CargoType = 'cement' | 'sand' | 'bricks' | 'steel';
+
+export interface CargoSpec {
+  id: CargoType;
+  name: string;
+  shortName: string;
+  weightTons: number;
+  rateMultiplier: number;
+  colorHex: string;
+  description: string;
+}
+
+export type MissionStage =
+  | 'idle'
+  | 'parked_outside'
+  | 'in_cabin_engine_off'
+  | 'select_cargo'
+  | 'loading'
+  | 'delivering'
+  | 'ready_to_unload'
+  | 'unloading'
+  | 'returning'
+  | 'completed';
+
 export interface ControlInput {
   throttle: number; // 0..1
   brake: number; // 0..1
+  clutch: number; // 0..1
   steerLeft: boolean;
   steerRight: boolean;
   steerAxis: number | null; // -1..1 from realistic touch steering wheel
@@ -56,16 +81,22 @@ export interface LightState {
 
 export interface DeliveryContract {
   id: string;
+  order: number;
   title: string;
   cargo: string;
+  defaultCargo: CargoType;
   weightTons: number;
   originName: string;
   destinationName: string;
+  distanceKm: number;
   startS: number; // spline distance in meters
   targetS: number; // target spline distance in meters
   reward: number;
+  returnBonus: number;
+  startingFuelPct: number;
   timeLimitSec: number;
   difficulty: 'Easy' | 'Mountain' | 'Heavy Ghat';
+  requiredPreviousId?: string;
 }
 
 export interface ParkingChallenge {
@@ -92,6 +123,19 @@ export interface MissionStatus {
   parkingAlignment: number; // 0..100
   parkingHoldProgress: number; // 0..1
   checkpointHint: string;
+  stage: MissionStage;
+  contractId: string | null;
+  cargoType: CargoType;
+  cargoLabel: string;
+  cargoWeightTons: number;
+  loadProgress: number; // 0..100
+  unloadProgress: number; // 0..100
+  canUnload: boolean;
+  deliveryEarned: number;
+  returnBonusEarned: number;
+  fuelExpenseInSession: number;
+  xpEarned: number;
+  destinationName: string;
 }
 
 export interface TruckTelemetry {
@@ -103,11 +147,14 @@ export interface TruckTelemetry {
   gearLabel: string; // 'R', 'N', '1'..'10'
   shiftHint: 'up' | 'down' | null;
   engineBrakeActive: boolean;
+  clutch: number; // 0..1
   fuelPct: number; // 0..100
   fuelLitersRemaining: number; // 0..600L twin Volvo diesel tanks
   fuelConsumptionLph: number; // instantaneous L/100km
+  fuelPricePerLiter: number; // INR per liter at IndianOil station
   airPressureBar: number; // 4..10
   engineTempC: number;
+  truckDamagePct: number; // 0..100
   engineOn: boolean;
   steerAngleNorm: number; // -1..1
   trailerAngleDeg: number;
@@ -131,6 +178,8 @@ export interface TruckTelemetry {
   nearRefuel: boolean;
   isRefueling: boolean;
   refuelLiters: number;
+  refuelCostRupees: number;
+  playerCash: number;
   playerX: number;
   playerZ: number;
   playerHeading: number;
@@ -163,6 +212,10 @@ export interface CareerProgress {
   rank: string;
   unlockedPaints: TruckColorId[];
   selectedPaint: TruckColorId;
+  unlockedMissionIds: string[];
+  completedMissionIds: string[];
+  totalFuelSpent: number;
+  totalEarned: number;
 }
 
 export interface SavedDriveSession {
@@ -171,6 +224,7 @@ export interface SavedDriveSession {
   mode: GameMode;
   contractId?: string | null;
   parkingId?: string | null;
+  cargoType?: CargoType;
   x: number;
   y: number;
   z: number;
@@ -195,10 +249,13 @@ export interface SavedDriveSession {
 export type RoadZone =
   | 'NH-3 Mountain Highway'
   | 'Shimla Pine Forest'
+  | 'Shimla Crest Tunnel'
   | 'Rohtang Hairpin Ghats'
+  | 'Rohtang Pass Tunnel'
   | 'Sutlej Truss Bridge'
   | 'Atal Rock Tunnel'
   | 'Devprayag Ghat Village'
+  | 'Beas Gorge Viaduct'
   | 'Himalayan Freight Yard';
 
 export interface RoadSample {

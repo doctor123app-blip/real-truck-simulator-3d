@@ -17,16 +17,19 @@ import {
   Pause,
   Play,
   Plus,
+  Power,
   Rotate3d,
   RotateCcw,
   SlidersHorizontal,
   Sun,
+  Truck,
   Video,
   Volume2,
   VolumeX,
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
+import { CARGO_LIST } from '../game/modes';
 import { TruckSimEngine } from '../game/TruckSimEngine';
 import {
   CameraMode,
@@ -61,6 +64,8 @@ interface DrivingHUDProps {
   onTogglePause: () => void;
   onReturnToMenu: () => void;
   onRestartMission: () => void;
+  hasNextCareerMission?: boolean;
+  onNextCareerMission?: () => void;
   onOpenShowroom: (vehicleId?: ShowroomVehicleId) => void;
 }
 
@@ -98,6 +103,8 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   onTogglePause,
   onReturnToMenu,
   onRestartMission,
+  hasNextCareerMission,
+  onNextCareerMission,
   onOpenShowroom,
 }) => {
   const [showEnvPanel, setShowEnvPanel] = useState(false);
@@ -108,6 +115,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   // Active pedal press states
   const [gasHeld, setGasHeld] = useState(false);
   const [brakeHeld, setBrakeHeld] = useState(false);
+  const [clutchHeld, setClutchHeld] = useState(false);
   const [hornHeld, setHornHeld] = useState(false);
 
   // Multi-touch 360° camera gesture layer (independent of steering wheel, gas, brake & reverse!)
@@ -302,13 +310,17 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             {telemetry.mission.active ? (
               <div className="flex items-center gap-2 text-[11px] text-amber-300 truncate">
                 <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
-                {telemetry.mission.distanceRemainingM > 0 && (
-                  <span className="font-mono-num text-white shrink-0">
-                    {telemetry.mission.distanceRemainingM >= 1000
-                      ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(2)} km`
-                      : `${Math.round(telemetry.mission.distanceRemainingM)} m`}
-                  </span>
-                )}
+                {telemetry.mission.distanceRemainingM > 0 &&
+                  (telemetry.mission.stage === 'delivering' ||
+                    telemetry.mission.stage === 'ready_to_unload' ||
+                    telemetry.mission.stage === 'returning' ||
+                    gameMode === 'parking') && (
+                    <span className="font-mono-num text-white shrink-0">
+                      {telemetry.mission.distanceRemainingM >= 1000
+                        ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(2)} km`
+                        : `${Math.round(telemetry.mission.distanceRemainingM)} m`}
+                    </span>
+                  )}
                 {gameMode === 'parking' ? (
                   <span className="font-mono-num text-emerald-400 shrink-0">
                     Align {telemetry.mission.parkingAlignment}%
@@ -333,8 +345,35 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
         </div>
 
-        {/* Right: Vehicle Utility Switches */}
+        {/* Right: Cash, Engine Ignition & Vehicle Utility Switches */}
         <div className="flex items-center gap-1.5 shrink-0">
+          <div className="hidden xl:flex items-center gap-2 px-2.5 h-9 rounded-lg bg-slate-900 border border-slate-700/80 text-xs font-mono-num">
+            <span className="text-amber-400 font-bold">
+              ₹{telemetry.playerCash.toLocaleString('en-IN')}
+            </span>
+            <span className="text-slate-600">|</span>
+            <span
+              className={
+                telemetry.truckDamagePct > 35 ? 'text-red-400 font-bold' : 'text-slate-300'
+              }
+            >
+              DMG {Math.round(telemetry.truckDamagePct)}%
+            </span>
+          </div>
+
+          <button
+            onClick={() => engine?.toggleEngine()}
+            title="Start / Stop Engine (I)"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+              telemetry.engineOn
+                ? 'bg-emerald-600 text-white'
+                : 'bg-red-700 text-white hover:bg-red-600'
+            }`}
+          >
+            <Power className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">{telemetry.engineOn ? 'ENG' : 'OFF'}</span>
+          </button>
+
           <button
             onClick={() => engine?.cycleCamera()}
             title="Switch Camera (V)"
@@ -618,6 +657,185 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
         )}
 
+        {/* INTERACTIVE TRUCK DRIVER CAREER MISSION STAGE CONTROLS */}
+        {telemetry.mission.active &&
+          !telemetry.mission.completed &&
+          !telemetry.mission.failed &&
+          gameMode !== 'parking' && (
+            <>
+              {/* STAGE 1: TRUCK PARKED OUTSIDE IN LOADING YARD */}
+              {telemetry.mission.stage === 'parked_outside' && (
+                <div className="pointer-events-auto mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-amber-500/80 rounded-2xl p-3.5 shadow-2xl text-center">
+                  <div className="text-[11px] font-mono-num uppercase tracking-wider text-amber-400 font-bold">
+                    Stage 1 · Himalayan Loading Yard
+                  </div>
+                  <div className="font-display text-base sm:text-lg font-bold text-white mt-0.5">
+                    Volvo FH16 500 Parked at Warehouse
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1">
+                    Job: {telemetry.mission.title} → {telemetry.mission.destinationName}
+                  </p>
+                  <button
+                    onClick={() => engine?.enterCabin()}
+                    className="touch-control mt-3 w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    <Truck className="w-4 h-4" />
+                    Enter Driver Cabin
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 2: INSIDE VOLVO CABIN — START ENGINE */}
+              {telemetry.mission.stage === 'in_cabin_engine_off' && (
+                <div className="pointer-events-auto mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-emerald-500/80 rounded-2xl p-3.5 shadow-2xl text-center">
+                  <div className="text-[11px] font-mono-num uppercase tracking-wider text-emerald-400 font-bold">
+                    Stage 2 · Volvo FH16 500 Driver Cabin
+                  </div>
+                  <div className="font-display text-base sm:text-lg font-bold text-white mt-0.5">
+                    Ignition Off — Start D16K 500 HP Diesel
+                  </div>
+                  <p className="text-xs text-slate-300 mt-1">
+                    Build air brake pressure &amp; prepare for warehouse cargo loading.
+                  </p>
+                  <button
+                    onClick={() => engine?.startTruckEngine()}
+                    className="touch-control mt-3 w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm tracking-wide flex items-center justify-center gap-2 shadow-lg"
+                  >
+                    <Power className="w-4 h-4" />
+                    Start Engine (Ignition)
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 3: SELECT CARGO & BEGIN FORKLIFT LOADING */}
+              {telemetry.mission.stage === 'select_cargo' && (
+                <div className="pointer-events-auto mt-2 w-full max-w-lg bg-[#0b0f17]/95 border border-amber-500/80 rounded-2xl p-3.5 shadow-2xl">
+                  <div className="flex items-center justify-between mb-2">
+                    <div>
+                      <div className="text-[11px] font-mono-num uppercase tracking-wider text-amber-400 font-bold">
+                        Stage 3 · Warehouse Loading Bay
+                      </div>
+                      <div className="font-display text-sm sm:text-base font-bold text-white">
+                        Select Cargo for Forklift Loading
+                      </div>
+                    </div>
+                    <span className="font-mono-num text-xs font-bold text-emerald-400">
+                      {telemetry.mission.cargoWeightTons} Tons
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 gap-1.5 mb-2.5">
+                    {CARGO_LIST.map((cg) => {
+                      const active = telemetry.mission.cargoType === cg.id;
+                      return (
+                        <button
+                          key={cg.id}
+                          onClick={() => engine?.selectCargoType(cg.id)}
+                          className={`touch-control min-h-[44px] py-1.5 px-2 rounded-lg border text-center transition-colors ${
+                            active
+                              ? 'bg-amber-500 border-amber-300 text-slate-950 font-bold'
+                              : 'bg-slate-800 border-slate-700 text-slate-200 hover:bg-slate-700'
+                          }`}
+                        >
+                          <div className="text-xs leading-tight">{cg.shortName}</div>
+                          <div className="text-[10px] font-mono-num opacity-85">
+                            {cg.weightTons}T
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                  <button
+                    onClick={() => engine?.beginCargoLoading()}
+                    className="touch-control w-full min-h-[46px] py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-display font-bold text-sm tracking-wide shadow-lg"
+                  >
+                    Start Forklift Loading ({telemetry.mission.cargoLabel})
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 4: ANIMATED FORKLIFT LOADING PROGRESS (0% -> 100%) */}
+              {telemetry.mission.stage === 'loading' && (
+                <div className="mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-amber-500/80 rounded-2xl p-3.5 shadow-2xl">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-amber-400 font-display uppercase tracking-wide">
+                      Forklift Loading {telemetry.mission.cargoLabel}
+                    </span>
+                    <span className="font-mono-num text-white text-sm">
+                      {Math.round(telemetry.mission.loadProgress)}%
+                    </span>
+                  </div>
+                  <div className="mt-2 h-3 bg-slate-800 rounded-md overflow-hidden">
+                    <div
+                      className="h-full bg-amber-500 transition-all duration-100"
+                      style={{ width: `${Math.min(100, telemetry.mission.loadProgress)}%` }}
+                    />
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between text-[11px] text-slate-300">
+                    <span>Driving locked until loading hits 100%</span>
+                    <span className="font-mono-num text-amber-300">
+                      {((telemetry.mission.cargoWeightTons * telemetry.mission.loadProgress) / 100).toFixed(1)} /{' '}
+                      {telemetry.mission.cargoWeightTons}T
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              {/* STAGE 6: PARKED IN DELIVERY ZONE — INTERACTIVE UNLOAD BUTTON */}
+              {telemetry.mission.stage === 'ready_to_unload' && (
+                <div className="pointer-events-auto mt-2 w-full max-w-md bg-[#0b0f17]/95 border-2 border-emerald-400 rounded-2xl p-3.5 shadow-2xl text-center">
+                  <div className="text-[11px] font-mono-num uppercase tracking-wider text-emerald-400 font-bold">
+                    Arrived · {telemetry.mission.destinationName}
+                  </div>
+                  <div className="font-display text-base font-bold text-white mt-0.5">
+                    Truck Parked in Delivery Zone
+                  </div>
+                  <button
+                    onClick={() => engine?.beginCargoUnloading()}
+                    className="touch-control mt-2.5 w-full min-h-[48px] py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-base tracking-wide shadow-lg"
+                  >
+                    Unload {telemetry.mission.cargoLabel}
+                  </button>
+                </div>
+              )}
+
+              {/* STAGE 6B: ANIMATED UNLOADING PROGRESS (0% -> 100%) */}
+              {telemetry.mission.stage === 'unloading' && (
+                <div className="mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-emerald-500/80 rounded-2xl p-3.5 shadow-2xl">
+                  <div className="flex items-center justify-between text-xs font-bold">
+                    <span className="text-emerald-400 font-display uppercase tracking-wide">
+                      Unloading {telemetry.mission.cargoLabel}
+                    </span>
+                    <span className="font-mono-num text-white text-sm">
+                      {Math.round(telemetry.mission.unloadProgress)}%
+                    </span>
+                  </div>
+                  <div className="mt-2 h-3 bg-slate-800 rounded-md overflow-hidden">
+                    <div
+                      className="h-full bg-emerald-500 transition-all duration-100"
+                      style={{ width: `${Math.min(100, telemetry.mission.unloadProgress)}%` }}
+                    />
+                  </div>
+                  <div className="mt-1.5 text-[11px] text-slate-300 text-center">
+                    Depot forklift unloading trailer — Return GPS activates after 100%
+                  </div>
+                </div>
+              )}
+
+              {/* STAGE 7: RETURN TO BASE BANNER */}
+              {telemetry.mission.stage === 'returning' && (
+                <div className="mt-1.5 px-3.5 py-1.5 rounded-lg bg-emerald-950/92 border border-emerald-500/75 text-xs text-emerald-200 flex items-center gap-2 shadow-lg">
+                  <span className="font-display font-bold text-emerald-300 uppercase">
+                    Return to Base Garage
+                  </span>
+                  <span className="text-slate-400">·</span>
+                  <span className="font-mono-num text-amber-300 font-bold">
+                    Delivery ₹{telemetry.mission.deliveryEarned.toLocaleString('en-IN')} Secured
+                  </span>
+                </div>
+              )}
+            </>
+          )}
+
         {telemetry.fuelPct <= 0.5 ? (
           <div className="pointer-events-auto mt-1.5 px-3.5 py-2 rounded-xl bg-red-950/95 border border-red-500 text-xs font-medium text-red-100 flex items-center gap-2.5 shadow-2xl">
             <Fuel className="w-4 h-4 text-red-400 shrink-0" />
@@ -629,20 +847,20 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               Emergency Diesel (+25%)
             </button>
           </div>
-        ) : telemetry.fuelPct < 15 ? (
+        ) : telemetry.fuelPct < 20 ? (
           <div className="mt-1 px-3 py-1 rounded-md bg-amber-950/90 border border-amber-500/60 text-xs font-medium text-amber-200 flex items-center gap-1.5">
             <Fuel className="w-3.5 h-3.5 text-amber-400" />
             Low Diesel ({Math.round(telemetry.fuelLitersRemaining)}L ·{' '}
-            {Math.round(telemetry.fuelPct)}%) — Pump {Math.round(telemetry.distanceToPumpM)}m
+            {Math.round(telemetry.fuelPct)}%) — IndianOil Pump {Math.round(telemetry.distanceToPumpM)}m
           </div>
         ) : null}
 
         {telemetry.isRefueling ? (
-          <div className="mt-2 w-72 sm:w-80 bg-[#0b0f17]/94 border border-emerald-500/80 rounded-xl px-3.5 py-2.5 shadow-2xl">
-            <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
+          <div className="mt-2 w-72 sm:w-80 bg-[#0b0f17]/94 border border-orange-500/90 rounded-xl px-3.5 py-2.5 shadow-2xl">
+            <div className="flex items-center justify-between text-xs font-semibold text-orange-300">
               <span className="flex items-center gap-1.5">
-                <Fuel className="w-4 h-4 text-emerald-400" />
-                REFUELING DIESEL
+                <Fuel className="w-4 h-4 text-orange-400" />
+                IndianOil DIESEL PUMP
               </span>
               <span className="font-mono-num text-white font-bold">
                 {Math.round(telemetry.fuelPct)}%
@@ -650,31 +868,38 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             </div>
             <div className="mt-1.5 h-2.5 bg-slate-800 rounded overflow-hidden">
               <div
-                className="h-full bg-emerald-500 transition-all duration-100"
+                className="h-full bg-orange-500 transition-all duration-100"
                 style={{ width: `${Math.min(100, telemetry.fuelPct)}%` }}
               />
             </div>
             <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono-num text-slate-300">
-              <span>{telemetry.refuelLiters.toFixed(1)} L pumped</span>
-              <span className="text-amber-300 font-semibold">
-                ₹{Math.round(telemetry.refuelLiters * 89.62).toLocaleString('en-IN')}
+              <span>
+                {telemetry.refuelLiters.toFixed(1)} L @ ₹{telemetry.fuelPricePerLiter}/L
               </span>
+              <span className="text-amber-300 font-bold">
+                -₹{telemetry.refuelCostRupees.toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="mt-0.5 text-[10px] font-mono-num text-slate-400 text-right">
+              Wallet Balance: ₹{telemetry.playerCash.toLocaleString('en-IN')}
             </div>
           </div>
         ) : telemetry.nearRefuel ? (
-          <div className="mt-2 flex items-center gap-2 bg-[#0b0f17]/92 border border-amber-500/70 rounded-xl px-3.5 py-2 shadow-xl">
-            <Fuel className="w-4 h-4 text-amber-400 shrink-0" />
+          <div className="mt-2 flex items-center gap-2 bg-[#0b0f17]/92 border border-orange-500/80 rounded-xl px-3.5 py-2 shadow-xl">
+            <Fuel className="w-4 h-4 text-orange-400 shrink-0" />
             <span className="text-xs font-medium text-slate-100">
-              {telemetry.speedKmh > 6
-                ? 'Bharat Petrol Pump — Slow down & stop under canopy to refuel'
-                : 'Stopped at Petrol Pump — Diesel refueling ready'}
+              {telemetry.playerCash < 10
+                ? 'IndianOil Station — Insufficient balance for diesel'
+                : telemetry.speedKmh > 6
+                ? `IndianOil Diesel (₹${telemetry.fuelPricePerLiter}/L) — Stop under canopy to refuel`
+                : `IndianOil Diesel Bay — Ready (₹${telemetry.fuelPricePerLiter}/L)`}
             </span>
-            {telemetry.speedKmh <= 12 && (
+            {telemetry.speedKmh <= 12 && telemetry.playerCash >= 10 && (
               <button
                 onClick={() => engine?.refuelNow()}
-                className="pointer-events-auto touch-control px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0"
+                className="pointer-events-auto touch-control px-2.5 py-1 rounded-md bg-orange-500 hover:bg-orange-400 text-slate-950 text-[11px] font-bold shrink-0"
               >
-                Stop & Refuel
+                Stop &amp; Refuel
               </button>
             )}
           </div>
@@ -1159,8 +1384,33 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             )}
           </div>
 
-          {/* Realistic Multi-Touch Metallic Pedals: BRAKE & ACCELERATOR ONLY */}
-          <div className="flex items-end gap-3">
+          {/* Realistic Multi-Touch Metallic Pedals: CLUTCH, BRAKE & ACCELERATOR */}
+          <div className="flex items-end gap-2 sm:gap-2.5">
+            {/* Clutch Pedal */}
+            <button
+              {...makeHoldHandlers((p) => {
+                setClutchHeld(p);
+                engine?.setControlInput({ clutch: p ? 1 : 0 });
+              })}
+              aria-label="Clutch Pedal"
+              title="Clutch Pedal (C)"
+              className={`touch-control w-14 h-22 sm:w-18 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
+                clutchHeld || telemetry.clutch > 0.2
+                  ? 'bg-sky-600 border-sky-300 text-white scale-95 translate-y-1'
+                  : 'bg-[#0b0f17]/90 border-sky-900/80 text-sky-200'
+              }`}
+            >
+              <span className="text-[10px] sm:text-xs font-display font-bold tracking-wider">
+                CLUTCH
+              </span>
+              <div className="w-8 sm:w-10 space-y-1.5">
+                <div className="h-1 bg-current opacity-45 rounded" />
+                <div className="h-1 bg-current opacity-45 rounded" />
+                <div className="h-1 bg-current opacity-45 rounded" />
+              </div>
+              <span className="text-[10px] font-mono-num opacity-70">C</span>
+            </button>
+
             {/* Brake Pedal */}
             <button
               {...makeHoldHandlers((p) => {
@@ -1168,14 +1418,14 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ brake: p ? 1 : 0 });
               })}
               aria-label="Brake Pedal"
-              className={`touch-control w-20 h-24 sm:w-24 sm:h-26 rounded-xl border-2 flex flex-col items-center justify-between py-2.5 transition-transform shadow-xl ${
+              className={`touch-control w-18 h-24 sm:w-22 sm:h-26 rounded-xl border-2 flex flex-col items-center justify-between py-2.5 transition-transform shadow-xl ${
                 brakeHeld
                   ? 'bg-red-600 border-red-300 text-white scale-95 translate-y-1'
                   : 'bg-[#0b0f17]/90 border-red-900/80 text-red-200'
               }`}
             >
               <span className="text-xs font-display font-bold tracking-wider">BRAKE</span>
-              <div className="w-12 space-y-1.5">
+              <div className="w-10 sm:w-12 space-y-1.5">
                 <div className="h-1.5 bg-current opacity-45 rounded" />
                 <div className="h-1.5 bg-current opacity-45 rounded" />
                 <div className="h-1.5 bg-current opacity-45 rounded" />
@@ -1190,14 +1440,14 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ throttle: p ? 1 : 0 });
               })}
               aria-label="Accelerator Pedal"
-              className={`touch-control w-20 h-28 sm:w-24 sm:h-32 rounded-xl border-2 flex flex-col items-center justify-between py-3 transition-transform shadow-xl ${
+              className={`touch-control w-18 h-28 sm:w-22 sm:h-32 rounded-xl border-2 flex flex-col items-center justify-between py-3 transition-transform shadow-xl ${
                 gasHeld
                   ? 'bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-1'
                   : 'bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200'
               }`}
             >
               <span className="text-xs font-display font-bold tracking-wider">GAS</span>
-              <div className="w-12 space-y-1.5">
+              <div className="w-10 sm:w-12 space-y-1.5">
                 <div className="h-1.5 bg-current opacity-45 rounded" />
                 <div className="h-1.5 bg-current opacity-45 rounded" />
                 <div className="h-1.5 bg-current opacity-45 rounded" />
@@ -1278,18 +1528,45 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             <p className="text-sm text-slate-300 mt-1">{telemetry.mission.title}</p>
 
             {telemetry.mission.completed ? (
-              <div className="mt-4 grid grid-cols-2 gap-3 text-left bg-slate-900 rounded-xl p-3.5 border border-slate-800">
-                <div>
-                  <div className="text-xs text-slate-400">Payout Earned</div>
-                  <div className="font-mono-num text-xl font-bold text-amber-400">
-                    ₹{telemetry.mission.rewardEarned.toLocaleString('en-IN')}
-                  </div>
+              <div className="mt-4 space-y-2 text-left bg-slate-900 rounded-xl p-3.5 border border-slate-800 text-xs">
+                <div className="flex items-center justify-between">
+                  <span className="text-slate-400">Delivery Payout</span>
+                  <span className="font-mono-num font-bold text-amber-400">
+                    ₹
+                    {(telemetry.mission.deliveryEarned || telemetry.mission.rewardEarned).toLocaleString(
+                      'en-IN'
+                    )}
+                  </span>
                 </div>
-                <div>
-                  <div className="text-xs text-slate-400">Cargo Integrity</div>
-                  <div className="font-mono-num text-xl font-bold text-emerald-400">
-                    {Math.round(telemetry.mission.cargoIntegrity)}%
+                {telemetry.mission.returnBonusEarned > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">Return-to-Base Bonus</span>
+                    <span className="font-mono-num font-bold text-emerald-400">
+                      +₹{telemetry.mission.returnBonusEarned.toLocaleString('en-IN')}
+                    </span>
                   </div>
+                )}
+                {telemetry.mission.fuelExpenseInSession > 0 && (
+                  <div className="flex items-center justify-between">
+                    <span className="text-slate-400">IndianOil Fuel Expenses</span>
+                    <span className="font-mono-num font-bold text-orange-400">
+                      -₹{Math.round(telemetry.mission.fuelExpenseInSession).toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                )}
+                <div className="pt-2 border-t border-slate-800 flex items-center justify-between text-sm">
+                  <span className="text-white font-semibold">Net Earnings</span>
+                  <span className="font-mono-num font-bold text-emerald-400">
+                    ₹
+                    {(
+                      telemetry.mission.rewardEarned -
+                      Math.round(telemetry.mission.fuelExpenseInSession)
+                    ).toLocaleString('en-IN')}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between text-[11px] text-slate-400 pt-1">
+                  <span>Cargo Integrity: {Math.round(telemetry.mission.cargoIntegrity)}%</span>
+                  <span className="font-mono-num text-sky-400">+{telemetry.mission.xpEarned} XP</span>
                 </div>
               </div>
             ) : (
@@ -1298,7 +1575,15 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               </div>
             )}
 
-            <div className="mt-5 flex gap-2.5">
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              {telemetry.mission.completed && hasNextCareerMission && onNextCareerMission && (
+                <button
+                  onClick={onNextCareerMission}
+                  className="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm"
+                >
+                  Start Next Unlocked Career Mission
+                </button>
+              )}
               <button
                 onClick={onRestartMission}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm"
@@ -1309,7 +1594,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 onClick={onReturnToMenu}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm"
               >
-                Select Mode
+                Main Menu
               </button>
             </div>
           </div>

@@ -2,20 +2,23 @@ import React, { useState } from 'react';
 import {
   Award,
   Briefcase,
+  CheckCircle2,
   CloudFog,
   CloudLightning,
   CloudRain,
   Compass,
   History,
+  Lock,
   PackageCheck,
   ParkingSquare,
   Play,
   Rotate3d,
   Sun,
 } from 'lucide-react';
-import { DELIVERY_CONTRACTS, PARKING_CHALLENGES } from '../game/modes';
+import { CARGO_LIST, CARGO_SPECS, DELIVERY_CONTRACTS, PARKING_CHALLENGES } from '../game/modes';
 import {
   CareerProgress,
+  CargoType,
   GameMode,
   GraphicsQuality,
   SavedDriveSession,
@@ -41,6 +44,7 @@ interface MainMenuProps {
     mode: GameMode;
     contractId?: string;
     parkingId?: string;
+    cargoType?: CargoType;
     weather: WeatherType;
     timeOfDay: number;
   }) => void;
@@ -59,19 +63,41 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onContinueSaved,
   onLaunch,
 }) => {
-  const [selectedTab, setSelectedTab] = useState<GameMode>('free');
-  const [selectedContractId, setSelectedContractId] = useState(DELIVERY_CONTRACTS[0].id);
+  const [selectedTab, setSelectedTab] = useState<GameMode>('career');
+  const [selectedContractId, setSelectedContractId] = useState(() => {
+    const firstOpen =
+      DELIVERY_CONTRACTS.find(
+        (c) =>
+          career.unlockedMissionIds.includes(c.id) && !career.completedMissionIds.includes(c.id)
+      ) ?? DELIVERY_CONTRACTS[0];
+    return firstOpen.id;
+  });
+  const [selectedCargo, setSelectedCargo] = useState<CargoType>(
+    () =>
+      (DELIVERY_CONTRACTS.find((c) => c.id === selectedContractId) ?? DELIVERY_CONTRACTS[0])
+        .defaultCargo
+  );
   const [selectedParkingId, setSelectedParkingId] = useState(PARKING_CHALLENGES[0].id);
   const [weather, setWeather] = useState<WeatherType>('clear');
   const [timePreset, setTimePreset] = useState<'morning' | 'sunset' | 'night'>('morning');
 
   const timeHour = timePreset === 'morning' ? 10.2 : timePreset === 'sunset' ? 17.8 : 22.4;
 
+  const activeContract =
+    DELIVERY_CONTRACTS.find((c) => c.id === selectedContractId) ?? DELIVERY_CONTRACTS[0];
+  const activeCargoSpec = CARGO_SPECS[selectedCargo];
+
+  const handleSelectContract = (contractId: string, defaultCargo: CargoType) => {
+    setSelectedContractId(contractId);
+    setSelectedCargo(defaultCargo);
+  };
+
   const handleStart = () => {
     onLaunch({
       mode: selectedTab,
       contractId: selectedContractId,
       parkingId: selectedParkingId,
+      cargoType: selectedCargo,
       weather,
       timeOfDay: timeHour,
     });
@@ -88,7 +114,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 mt-0.5">
             <span>Volvo FH16 500</span>
             <span aria-hidden="true">·</span>
-            <span>NH-3 Rohtang Hairpin Ghats</span>
+            <span>NH-3 Himalayan Career &amp; Cargo</span>
             <span aria-hidden="true">·</span>
             <span>
               {preferredTransmission === 'manual' ? '10-Speed Manual' : 'I-Shift Automatic'}
@@ -96,7 +122,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
 
-        {/* Career Summary Line (Zero-Pill Unboxed Metadata) */}
+        {/* Career Summary Line */}
         <div className="flex items-center gap-4 text-xs sm:text-sm bg-[#0b0f17]/88 border border-slate-700/80 rounded-xl px-4 py-2">
           <div>
             <div className="text-[11px] text-slate-400">Driver Rank</div>
@@ -111,6 +137,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
           <div className="h-6 w-px bg-slate-700 hidden sm:block" />
           <div className="hidden sm:block">
+            <div className="text-[11px] text-slate-400">Fuel Spent</div>
+            <div className="font-mono-num font-semibold text-orange-300">
+              ₹{career.totalFuelSpent.toLocaleString('en-IN')}
+            </div>
+          </div>
+          <div className="h-6 w-px bg-slate-700 hidden md:block" />
+          <div className="hidden md:block">
             <div className="text-[11px] text-slate-400">Distance</div>
             <div className="font-mono-num font-semibold text-slate-100">
               {career.totalKm.toFixed(1)} km
@@ -125,10 +158,10 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         <div className="grid grid-cols-4 gap-1.5 p-1 bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl mb-3">
           {(
             [
-              { id: 'free', label: 'Free Drive', icon: Compass },
-              { id: 'delivery', label: 'Cargo', icon: PackageCheck },
-              { id: 'parking', label: 'Parking', icon: ParkingSquare },
               { id: 'career', label: 'Career', icon: Briefcase },
+              { id: 'delivery', label: 'Cargo', icon: PackageCheck },
+              { id: 'free', label: 'Free Drive', icon: Compass },
+              { id: 'parking', label: 'Parking', icon: ParkingSquare },
             ] as { id: GameMode; label: string; icon: React.ComponentType<{ className?: string }> }[]
           ).map((m) => {
             const Icon = m.icon;
@@ -151,61 +184,117 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
 
         {/* Mode Detail Panel */}
-        <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-4 shadow-2xl space-y-3.5">
+        <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-4 shadow-2xl space-y-3">
           {selectedTab === 'free' && (
             <div>
               <h2 className="font-display text-lg font-semibold text-white">
                 Indian Himalayan Free Drive
               </h2>
               <p className="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
-                Haul the Volvo FH16 500 with a 10-speed manual gearbox across NH-3 Bharat Petrol
-                Pump, NHAI Toll Plaza, Rohtang Hairpin Ghats, Sutlej Bridge, Atal Tunnel, and
-                Devprayag village with AI traffic, mountain buses, side mirrors, and rear backup cam.
+                Drive the Volvo FH16 500 freely across NH-3 IndianOil Diesel Station, NHAI Toll
+                Plaza, Rohtang Hairpin Ghats, Sutlej Bridge, Atal Tunnel, and Devprayag village with
+                10-speed gearbox, clutch, AI traffic, mountain buses, side mirrors, and 360° camera.
               </p>
             </div>
           )}
 
           {(selectedTab === 'delivery' || selectedTab === 'career') && (
-            <div>
-              <div className="flex items-center justify-between mb-2">
+            <div className="space-y-2.5">
+              <div className="flex items-center justify-between">
                 <h2 className="font-display text-base sm:text-lg font-semibold text-white">
-                  {selectedTab === 'career' ? 'Career Freight Contracts' : 'Select Cargo Delivery'}
+                  {selectedTab === 'career'
+                    ? 'Truck Driver Career Missions'
+                    : 'Select Cargo Delivery Job'}
                 </h2>
-                {selectedTab === 'career' && (
-                  <span className="text-xs text-slate-400 font-mono-num">
-                    {career.deliveriesCompleted} Deliveries · {career.parkingsCompleted} Parkings
-                  </span>
-                )}
+                <span className="text-[11px] text-slate-400 font-mono-num">
+                  {career.completedMissionIds.length}/{DELIVERY_CONTRACTS.length} Completed ·{' '}
+                  {career.xp} XP
+                </span>
               </div>
 
-              <div className="space-y-1.5">
+              {/* Mission List */}
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-0.5">
                 {DELIVERY_CONTRACTS.map((c) => {
+                  const unlocked =
+                    selectedTab === 'delivery' || career.unlockedMissionIds.includes(c.id);
+                  const completed = career.completedMissionIds.includes(c.id);
                   const active = selectedContractId === c.id;
+                  const estimatedPayout = Math.round(
+                    c.reward * (active ? activeCargoSpec.rateMultiplier : CARGO_SPECS[c.defaultCargo].rateMultiplier)
+                  );
                   return (
                     <button
                       key={c.id}
-                      onClick={() => setSelectedContractId(c.id)}
+                      disabled={!unlocked}
+                      onClick={() => handleSelectContract(c.id, c.defaultCargo)}
                       className={`w-full text-left p-2.5 rounded-xl border transition-colors flex items-center justify-between gap-3 ${
-                        active
+                        !unlocked
+                          ? 'bg-slate-950/75 border-slate-800/80 text-slate-500 opacity-65 cursor-not-allowed'
+                          : active
                           ? 'bg-slate-800 border-amber-500 text-white'
                           : 'bg-slate-900/80 border-slate-800 text-slate-300 hover:border-slate-600'
                       }`}
                     >
                       <div className="min-w-0">
-                        <div className="font-semibold text-xs sm:text-sm truncate">{c.title}</div>
+                        <div className="flex items-center gap-1.5 font-semibold text-xs sm:text-sm truncate">
+                          <span className="font-mono-num text-[11px] text-amber-400">
+                            #{c.order}
+                          </span>
+                          <span className="truncate">{c.title}</span>
+                          {completed && (
+                            <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                          )}
+                          {!unlocked && <Lock className="w-3.5 h-3.5 text-slate-500 shrink-0" />}
+                        </div>
                         <div className="text-[11px] text-slate-400 truncate">
-                          {c.cargo} ({c.weightTons}T) · {c.originName} → {c.destinationName}
+                          {c.destinationName} · {c.distanceKm.toFixed(1)} km · Fuel {c.startingFuelPct}%
+                          {!unlocked ? ` · Complete Mission #${c.order - 1}` : ''}
                         </div>
                       </div>
                       <div className="text-right shrink-0">
                         <div className="font-mono-num text-xs sm:text-sm font-bold text-amber-400">
-                          ₹{c.reward.toLocaleString('en-IN')}
+                          ₹{estimatedPayout.toLocaleString('en-IN')}
                         </div>
-                        <div className="text-[10px] text-slate-400">{c.difficulty}</div>
+                        <div className="text-[10px] text-emerald-400 font-mono-num">
+                          +₹{c.returnBonus.toLocaleString('en-IN')} Return
+                        </div>
                       </div>
                     </button>
                   );
                 })}
+              </div>
+
+              {/* Cargo Type Selector (Cement, Sand, Bricks, Steel) */}
+              <div className="pt-2 border-t border-slate-800">
+                <div className="flex items-center justify-between text-[11px] mb-1.5">
+                  <span className="text-slate-300 font-semibold">Cargo Load Type</span>
+                  <span className="font-mono-num text-amber-300">
+                    {activeCargoSpec.name} · {activeCargoSpec.weightTons} Tons
+                  </span>
+                </div>
+                <div className="grid grid-cols-4 gap-1.5">
+                  {CARGO_LIST.map((cg) => {
+                    const isSel = selectedCargo === cg.id;
+                    return (
+                      <button
+                        key={cg.id}
+                        onClick={() => setSelectedCargo(cg.id)}
+                        className={`touch-control py-1.5 px-2 rounded-lg border text-center transition-colors ${
+                          isSel
+                            ? 'bg-amber-500 border-amber-300 text-slate-950 font-bold'
+                            : 'bg-slate-900 border-slate-700 text-slate-200 hover:bg-slate-800'
+                        }`}
+                      >
+                        <div className="text-xs leading-tight">{cg.shortName}</div>
+                        <div className="text-[10px] font-mono-num opacity-85">{cg.weightTons}T</div>
+                      </button>
+                    );
+                  })}
+                </div>
+                <p className="text-[11px] text-slate-400 mt-1.5">
+                  Starts parked in Loading Yard → Enter Cabin → Start Engine → Forklift loads{' '}
+                  {activeCargoSpec.shortName} (0–100%) → Deliver → Unload → Return to Base.
+                </p>
               </div>
             </div>
           )}
@@ -294,8 +383,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
           )}
 
-          {/* Compact Pre-Drive Setup Row: Weather, Time & Graphics Quality */}
-          <div className="pt-2.5 border-t border-slate-800 space-y-2.5 text-xs">
+          {/* Compact Pre-Drive Setup Row: Weather, Time, Gearbox & Quality */}
+          <div className="pt-2.5 border-t border-slate-800 space-y-2 text-xs">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               {/* Weather */}
               <div>
@@ -374,7 +463,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               </div>
             </div>
 
-            {/* Graphics Quality (Mobile & Desktop Optimization) */}
+            {/* Graphics Quality */}
             <div className="flex items-center justify-between gap-3">
               <span className="text-[11px] text-slate-400 shrink-0">Graphics Quality</span>
               <div className="grid grid-cols-4 gap-1.5 flex-1 max-w-xs">
@@ -406,7 +495,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           {savedSession && (
             <button
               onClick={onContinueSaved}
-              className="touch-control w-full min-h-[46px] px-3.5 py-2.5 rounded-xl bg-emerald-950/85 hover:bg-emerald-900/90 border border-emerald-500/70 text-left flex items-center justify-between gap-3 transition-colors shadow-lg"
+              className="touch-control w-full min-h-[46px] px-3.5 py-2 rounded-xl bg-emerald-950/85 hover:bg-emerald-900/90 border border-emerald-500/70 text-left flex items-center justify-between gap-3 transition-colors shadow-lg"
             >
               <div className="flex items-center gap-2.5 min-w-0">
                 <History className="w-4 h-4 text-emerald-400 shrink-0" />
@@ -437,7 +526,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
                 ? 'Start Free Drive'
                 : selectedTab === 'parking'
                 ? 'Start Parking Challenge'
-                : 'Launch Freight Hauler'}
+                : `Start Mission #${activeContract.order}`}
             </button>
 
             <button
@@ -454,7 +543,7 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       {/* Footer note */}
       <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
         <span>
-          10-Speed Manual & Auto · Touch Wheel, Shifter, Pedals & 360° Cam · Keys: WASD, E/Q Shift, B Rear Cam, R Reverse
+          10-Speed Gearbox &amp; Clutch · IndianOil Diesel Billing · Keys: WASD, C Clutch, E/Q Shift, I Engine, R Reverse
         </span>
       </div>
     </div>

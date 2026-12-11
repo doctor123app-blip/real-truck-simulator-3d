@@ -42,6 +42,8 @@ export interface TruckPhysicsState {
   airPressureBar: number;
   engineTempC: number;
   odometerKm: number;
+  payloadWeightTons: number;
+  truckDamagePct: number;
   trailerAttached: boolean;
   trailerX: number;
   trailerY: number;
@@ -88,6 +90,8 @@ export function createInitialPhysicsState(): TruckPhysicsState {
     airPressureBar: 9.2,
     engineTempC: 82,
     odometerKm: 0,
+    payloadWeightTons: 0,
+    truckDamagePct: 0,
     trailerAttached: true,
     trailerX: -3.2,
     trailerY: 4.0,
@@ -357,25 +361,32 @@ export function stepTruckPhysics(
   const coupledRpm = activeRatio !== 0 ? Math.abs(wheelRpm * activeRatio * FINAL_DRIVE_RATIO) : 0;
 
   let accel = 0;
-  const massKg = st.trailerAttached ? 27500 : 9800;
+  const payloadKg = st.trailerAttached ? Math.max(0, st.payloadWeightTons) * 580 : 0;
+  const massKg = st.trailerAttached ? 15200 + payloadKg : 9800;
+  const clutchVal = THREE.MathUtils.clamp(input.clutch || 0, 0, 1);
+  const clutchEngagement =
+    st.shiftClutchTimer > 0 ? 0.15 : Math.max(0, 1 - clutchVal * 1.15);
   st.engineBrakeActive = false;
   st.shiftHint = null;
 
   if (!st.engineOn || !hasFuel) {
     st.rpm = THREE.MathUtils.damp(st.rpm, 0, 5.0, safeDt);
-  } else if (st.gear === 0) {
-    // Neutral gear: engine revs smoothly with throttle, zero propulsion!
+  } else if (st.gear === 0 || clutchVal > 0.72) {
+    // Neutral or full clutch depression: engine revs freely with throttle, zero propulsion!
     const freeRevTarget = 630 + throttleEff * 1720;
     st.rpm = THREE.MathUtils.damp(st.rpm, freeRevTarget, throttleEff > 0.05 ? 7.5 : 4.2, safeDt);
-    st.shiftHint = speedAbs < 1.5 && throttleEff > 0.25 ? 'up' : null;
+    st.shiftHint = st.gear === 0 && speedAbs < 1.5 && throttleEff > 0.25 ? 'up' : null;
   } else {
-    // Clutch engagement slip at low launch speeds (1st/2nd/R) or brief shift transition
+    // Clutch engagement slip at low launch speeds (1st/2nd/R) or partial clutch slip
     const clutchSlip =
       st.shiftClutchTimer > 0
         ? 0.2
-        : st.gear <= 2 || st.gear === -1
-        ? Math.max(0, 1 - speedAbs / 3.8)
-        : Math.max(0, 1 - speedAbs / 1.8) * 0.45;
+        : Math.max(
+            clutchVal * 0.85,
+            st.gear <= 2 || st.gear === -1
+              ? Math.max(0, 1 - speedAbs / 3.8)
+              : Math.max(0, 1 - speedAbs / 1.8) * 0.45
+          );
 
     const idleFloor = 630 + throttleEff * 580 * clutchSlip;
     const rawTargetRpm = Math.max(idleFloor, coupledRpm);
@@ -393,32 +404,32 @@ export function stepTruckPhysics(
 
     // Soft governor rev limiter above 2320 RPM in current gear
     const revLimiterCut = st.rpm > 2320 ? Math.max(0, 1 - (st.rpm - 2320) / 90) : 1.0;
-    const clutchDriveMult = st.shiftClutchTimer > 0 ? 0.15 : 1.0;
-    const maxEngineTorqueNm = 2850;
+    const damagePowerMult = Math.max(0.68, 1 - st.truckDamagePct * 0.0028);
+    const maxEngineTorqueNm = 2850 * damagePowerMult;
 
     if (st.gear > 0) {
       if (st.speedMs < -0.1 && throttleEff > 0.05) {
-        accel += throttleEff * 9.2;
+        accel += throttleEff * 9.2 * clutchEngagement;
       } else {
         const driveTorque =
-          throttleEff * maxEngineTorqueNm * torqueNorm * revLimiterCut * clutchDriveMult;
+          throttleEff * maxEngineTorqueNm * torqueNorm * revLimiterCut * clutchEngagement;
         const wheelForce = (driveTorque * activeRatio * FINAL_DRIVE_RATIO * 0.89) / wheelRad;
         accel += (wheelForce / massKg) * wetGripFactor;
       }
     } else {
       // Reverse Gear (-1)
       if (st.speedMs > 0.1 && throttleEff > 0.05) {
-        accel -= throttleEff * 9.2;
+        accel -= throttleEff * 9.2 * clutchEngagement;
       } else {
         const driveTorque =
-          throttleEff * maxEngineTorqueNm * 0.86 * revLimiterCut * clutchDriveMult;
+          throttleEff * maxEngineTorqueNm * 0.86 * revLimiterCut * clutchEngagement;
         const wheelForce = (driveTorque * REVERSE_GEAR_RATIO * FINAL_DRIVE_RATIO * 0.86) / wheelRad;
         accel += (wheelForce / massKg) * wetGripFactor;
       }
     }
 
-    // Volvo VEB+ Engine Compression / Jake Brake when coasting off-throttle in gear
-    if (throttleEff < 0.05 && speedAbs > 1.2) {
+    // Volvo VEB+ Engine Compression / Jake Brake when coasting off-throttle in gear (disengaged if clutch held)
+    if (throttleEff < 0.05 && speedAbs > 1.2 && clutchVal < 0.35) {
       const gearBrakeFactor = Math.min(2.6, Math.abs(activeRatio) * 0.22);
       const jakeActive = st.rpm > 1340 && st.gear >= 1 && st.gear <= 7 && speedAbs > 3.2;
       st.engineBrakeActive = jakeActive;
@@ -528,11 +539,11 @@ export function stepTruckPhysics(
 
   // 5. Realistic Load & Gear-Dependent Diesel Fuel Consumption + Engine Coolant Temp
   if (st.engineOn && hasFuel) {
-    const loadMult = st.trailerAttached ? 1.28 : 0.82;
-    const hillMult = 1 + Math.max(0, roadSlope) * 4.5;
+    const loadMult = st.trailerAttached ? 1.05 + st.payloadWeightTons * 0.022 : 0.82;
+    const hillMult = 1 + Math.max(0, roadSlope) * 4.8;
     const rpmNorm = THREE.MathUtils.clamp((st.rpm - 550) / 1850, 0, 1);
-    // Real-time liters per second scaled nicely so fuel tank feels genuinely active during gameplay
-    const litersPerSec = (0.045 + throttleEff * 0.44 * loadMult * hillMult + rpmNorm * 0.14);
+    // Real-time liters per second calibrated so IndianOil refueling stops matter on long heavy hauls
+    const litersPerSec = 0.055 + throttleEff * 0.62 * loadMult * hillMult + rpmNorm * 0.18;
     const pctDrain = (litersPerSec / VOLVO_TANK_LITERS) * 100;
     st.fuelPct = Math.max(0, st.fuelPct - pctDrain * safeDt);
 
@@ -540,11 +551,11 @@ export function stepTruckPhysics(
     const speedKmh = speedAbs * 3.6;
     const displayL100 =
       speedKmh > 4
-        ? THREE.MathUtils.clamp((litersPerSec * 1200) / Math.max(8, speedKmh), 16, 95)
+        ? THREE.MathUtils.clamp((litersPerSec * 1200) / Math.max(8, speedKmh), 16, 98)
         : 3.8 + throttleEff * 14;
     st.fuelConsumptionLph = THREE.MathUtils.damp(st.fuelConsumptionLph, displayL100, 3.5, safeDt);
 
-    const climbHeat = Math.max(0, roadSlope) * 72;
+    const climbHeat = Math.max(0, roadSlope) * 76 + st.payloadWeightTons * 0.14;
     const airflowCool = Math.min(9, speedAbs * 0.3);
     const targetTemp = THREE.MathUtils.clamp(
       80 + throttleEff * 14 + rpmNorm * 9 + climbHeat - airflowCool,
@@ -578,20 +589,28 @@ export function stepTruckPhysics(
     const inSlipRoadJunction =
       smp.x < 12 &&
       smp.x > -20 &&
-      ((smp.z < -12 && smp.z > -54) || (smp.z < -100 && smp.z > -144));
-    const maxLat = smp.isTunnel || smp.isBridge ? smp.width * 0.5 - 1.35 : smp.width * 0.5 + 0.65;
+      ((smp.z < -12 && smp.z > -54) || (smp.z < -100 && smp.z > -146));
+    const inRightLayby = world.isNearOpenLayby(st.x, st.z);
+
+    // Clear drivable corridor inside continuous guardrails (±8.55m), tunnel curbs (±8.18m), and bridges (±8.5m)
+    // accounting for Volvo FH16 1.25m half-width
+    const baseMaxLat =
+      smp.isTunnel || smp.isBridge ? smp.width * 0.5 - 1.15 : smp.width * 0.5 - 0.55;
+    const leftLimit = -baseMaxLat;
+    const rightLimit = inRightLayby ? smp.width * 0.5 + 5.2 : baseMaxLat;
 
     const lat = postGround.lateralOffset;
-    if (lat > maxLat || (lat < -maxLat && !inSlipRoadJunction)) {
-      const clampedLat = THREE.MathUtils.clamp(lat, -maxLat, maxLat);
+    if (lat > rightLimit || (lat < leftLimit && !inSlipRoadJunction)) {
+      const clampedLat = THREE.MathUtils.clamp(lat, leftLimit, rightLimit);
       st.x = smp.x + smp.rx * clampedLat;
       st.z = smp.z + smp.rz * clampedLat;
 
-      if (speedAbs > 2.8) {
-        impactDamage = Math.max(impactDamage, (speedAbs - 2.0) * 1.1);
-        st.speedMs *= 0.65;
+      // Smooth realistic guardrail sliding instead of sudden harsh bounce
+      if (speedAbs > 4.2) {
+        impactDamage = Math.max(impactDamage, (speedAbs - 3.5) * 0.72);
+        st.speedMs *= 0.82;
       } else {
-        st.speedMs *= 0.85;
+        st.speedMs *= 0.92;
       }
 
       const roadYaw = Math.atan2(-smp.tx, -smp.tz);
@@ -599,7 +618,7 @@ export function stepTruckPhysics(
       while (diff > Math.PI) diff -= Math.PI * 2;
       while (diff < -Math.PI) diff += Math.PI * 2;
       if (Math.abs(diff) < Math.PI * 0.5) {
-        st.heading += diff * 0.14;
+        st.heading += diff * 0.16;
       }
     }
   }
@@ -632,6 +651,7 @@ export function stepTruckPhysics(
   if (impactDamage > 0.5 && st.collisionFlash < 0.25) {
     st.collisionFlash = Math.min(1, 0.45 + impactDamage * 0.04);
     st.lastCollisionDamage = impactDamage;
+    st.truckDamagePct = Math.min(100, st.truckDamagePct + impactDamage * 0.65);
     audio.playCollision(Math.min(1, impactDamage / 12));
   }
 

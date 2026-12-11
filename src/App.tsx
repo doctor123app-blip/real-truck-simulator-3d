@@ -3,7 +3,10 @@ import { DrivingHUD } from './components/DrivingHUD';
 import { MainMenu } from './components/MainMenu';
 import { VehicleShowroom360 } from './components/VehicleShowroom360';
 import {
+  CARGO_SPECS,
   computeDriverRank,
+  DELIVERY_CONTRACTS,
+  DIESEL_PRICE_INR,
   loadCareerProgress,
   loadSavedDriveSession,
   saveCareerProgress,
@@ -12,6 +15,7 @@ import {
 import { TruckSimEngine } from './game/TruckSimEngine';
 import {
   CareerProgress,
+  CargoType,
   GameMode,
   GraphicsQuality,
   SavedDriveSession,
@@ -58,17 +62,20 @@ const INITIAL_TELEMETRY: TruckTelemetry = {
   gearLabel: '1',
   shiftHint: null,
   engineBrakeActive: false,
+  clutch: 0,
   fuelPct: 76,
   fuelLitersRemaining: 456,
   fuelConsumptionLph: 4.5,
+  fuelPricePerLiter: DIESEL_PRICE_INR,
   airPressureBar: 9.2,
   engineTempC: 85,
+  truckDamagePct: 0,
   engineOn: true,
   steerAngleNorm: 0,
   trailerAngleDeg: 0,
   trailerAttached: true,
   odometerKm: 0,
-  zoneName: 'NH-3 Mountain Highway',
+  zoneName: 'Himalayan Freight Yard',
   slopePct: 0,
   lights: {
     headlights: 0,
@@ -100,10 +107,25 @@ const INITIAL_TELEMETRY: TruckTelemetry = {
     parkingAlignment: 0,
     parkingHoldProgress: 0,
     checkpointHint: '',
+    stage: 'idle',
+    contractId: null,
+    cargoType: 'cement',
+    cargoLabel: CARGO_SPECS.cement.name,
+    cargoWeightTons: CARGO_SPECS.cement.weightTons,
+    loadProgress: 0,
+    unloadProgress: 0,
+    canUnload: false,
+    deliveryEarned: 0,
+    returnBonusEarned: 0,
+    fuelExpenseInSession: 0,
+    xpEarned: 0,
+    destinationName: 'Himalayan Freight Yard',
   },
   nearRefuel: false,
   isRefueling: false,
   refuelLiters: 0,
+  refuelCostRupees: 0,
+  playerCash: 35000,
   playerX: -3.2,
   playerZ: -6,
   playerHeading: 0,
@@ -126,7 +148,7 @@ export default function App() {
     zoomPct: 100,
     modelSource: 'fallback',
   });
-  const [gameMode, setGameMode] = useState<GameMode>('free');
+  const [gameMode, setGameMode] = useState<GameMode>('career');
   const [paused, setPaused] = useState(false);
   const [muted, setMuted] = useState(false);
   const [showMirrors, setShowMirrors] = useState(true);
@@ -154,14 +176,22 @@ export default function App() {
     pausedRef.current = paused;
   }, [paused]);
 
+  // Keep engine wallet cash synced with React CareerProgress for real-money IndianOil refueling
+  useEffect(() => {
+    engineRef.current?.setPlayerCash(career.cash);
+  }, [career.cash]);
+
   const lastSessionRef = useRef<{
     mode: GameMode;
     contractId?: string;
     parkingId?: string;
+    cargoType?: CargoType;
     weather: WeatherType;
     timeOfDay: number;
   }>({
-    mode: 'free',
+    mode: 'career',
+    contractId: DELIVERY_CONTRACTS[0].id,
+    cargoType: DELIVERY_CONTRACTS[0].defaultCargo,
     weather: 'clear',
     timeOfDay: 10.2,
   });
@@ -209,19 +239,51 @@ export default function App() {
         onTelemetry: (t) => {
           setTelemetry(t);
         },
+        onFuelExpense: (amountRupees) => {
+          if (amountRupees <= 0) return;
+          setCareer((prev) => {
+            const nextCash = Math.max(0, prev.cash - amountRupees);
+            const updated: CareerProgress = {
+              ...prev,
+              cash: nextCash,
+              totalFuelSpent: prev.totalFuelSpent + amountRupees,
+            };
+            saveCareerProgress(updated);
+            return updated;
+          });
+        },
         onMissionComplete: (info) => {
           setCareer((prev) => {
             const deltaKm = engine.getAndClearDeltaKm();
             const nextXp = prev.xp + info.xp;
+            const nextCompleted =
+              info.contractId && !prev.completedMissionIds.includes(info.contractId)
+                ? [...prev.completedMissionIds, info.contractId]
+                : prev.completedMissionIds;
+
+            const nextUnlocked = [...prev.unlockedMissionIds];
+            if (info.contractId) {
+              const nextJob = DELIVERY_CONTRACTS.find(
+                (c) => c.requiredPreviousId === info.contractId
+              );
+              if (nextJob && !nextUnlocked.includes(nextJob.id)) {
+                nextUnlocked.push(nextJob.id);
+              }
+            }
+
             const updated: CareerProgress = {
               ...prev,
               cash: prev.cash + info.reward,
+              totalEarned: prev.totalEarned + info.reward,
               totalKm: prev.totalKm + deltaKm,
               deliveriesCompleted:
-                prev.deliveriesCompleted + (info.mode === 'delivery' || info.mode === 'career' ? 1 : 0),
+                prev.deliveriesCompleted +
+                (info.mode === 'delivery' || info.mode === 'career' ? 1 : 0),
               parkingsCompleted: prev.parkingsCompleted + (info.mode === 'parking' ? 1 : 0),
               xp: nextXp,
               rank: computeDriverRank(nextXp),
+              completedMissionIds: nextCompleted,
+              unlockedMissionIds: nextUnlocked,
             };
             saveCareerProgress(updated);
             return updated;
@@ -245,7 +307,7 @@ export default function App() {
       initialCareer.selectedPaint,
       loadGraphicsQuality()
     );
-
+    engine.setPlayerCash(initialCareer.cash);
     engineRef.current = engine;
 
     // Auto-save live drive progress & career odometer every 4 seconds while driving
@@ -303,6 +365,7 @@ export default function App() {
       mode: GameMode;
       contractId?: string;
       parkingId?: string;
+      cargoType?: CargoType;
       weather: WeatherType;
       timeOfDay: number;
     }) => {
@@ -313,22 +376,23 @@ export default function App() {
       inGameRef.current = true;
       setShowMirrors(true);
       setShowRearCam(false);
+      engineRef.current?.setPlayerCash(career.cash);
       engineRef.current?.startSession(params.mode, {
         contractId: params.contractId,
         parkingId: params.parkingId,
+        cargoType: params.cargoType,
         weather: params.weather,
         timeOfDay: params.timeOfDay,
         paint: career.selectedPaint,
         transmissionMode: preferredTransmission,
       });
-      // Immediately record initial drive session snapshot
       if (engineRef.current) {
         const snap = engineRef.current.getSavedDriveSnapshot();
         saveDriveSession(snap);
         setSavedSession(snap);
       }
     },
-    [career.selectedPaint, preferredTransmission]
+    [career.cash, career.selectedPaint, preferredTransmission]
   );
 
   const handleContinueSavedSession = useCallback(() => {
@@ -337,6 +401,7 @@ export default function App() {
       mode: savedSession.mode,
       contractId: savedSession.contractId ?? undefined,
       parkingId: savedSession.parkingId ?? undefined,
+      cargoType: savedSession.cargoType,
       weather: savedSession.weather,
       timeOfDay: savedSession.timeOfDay,
     };
@@ -347,14 +412,17 @@ export default function App() {
     inGameRef.current = true;
     setShowMirrors(true);
     setShowRearCam(false);
+    engineRef.current.setPlayerCash(career.cash);
     engineRef.current.resumeSavedSession(savedSession, career.selectedPaint);
-  }, [savedSession, career.selectedPaint]);
+  }, [savedSession, career.cash, career.selectedPaint]);
 
   const handleRestartMission = useCallback(() => {
     const p = lastSessionRef.current;
+    engineRef.current?.setPlayerCash(career.cash);
     engineRef.current?.startSession(p.mode, {
       contractId: p.contractId,
       parkingId: p.parkingId,
+      cargoType: p.cargoType,
       weather: p.weather,
       timeOfDay: p.timeOfDay,
       paint: career.selectedPaint,
@@ -365,7 +433,23 @@ export default function App() {
       saveDriveSession(snap);
       setSavedSession(snap);
     }
-  }, [career.selectedPaint, preferredTransmission]);
+  }, [career.cash, career.selectedPaint, preferredTransmission]);
+
+  const handleNextCareerMission = useCallback(() => {
+    const currId = telemetry.mission.contractId ?? lastSessionRef.current.contractId;
+    const nextJob = DELIVERY_CONTRACTS.find((c) => c.requiredPreviousId === currId);
+    if (!nextJob) {
+      handleRestartMission();
+      return;
+    }
+    handleLaunch({
+      mode: 'career',
+      contractId: nextJob.id,
+      cargoType: nextJob.defaultCargo,
+      weather: lastSessionRef.current.weather,
+      timeOfDay: lastSessionRef.current.timeOfDay,
+    });
+  }, [telemetry.mission.contractId, handleLaunch, handleRestartMission]);
 
   const handleReturnToMenu = useCallback(() => {
     persistLiveProgress();
@@ -467,6 +551,11 @@ export default function App() {
     });
   }, []);
 
+  const hasNextCareerMission = Boolean(
+    telemetry.mission.contractId &&
+      DELIVERY_CONTRACTS.some((c) => c.requiredPreviousId === telemetry.mission.contractId)
+  );
+
   return (
     <div className="relative w-full h-full overflow-hidden bg-[#0b0f17]">
       {/* Dedicated Isolated WebGL Canvas Container */}
@@ -541,6 +630,8 @@ export default function App() {
           onTogglePause={handleTogglePause}
           onReturnToMenu={handleReturnToMenu}
           onRestartMission={handleRestartMission}
+          hasNextCareerMission={hasNextCareerMission}
+          onNextCareerMission={handleNextCareerMission}
           onOpenShowroom={handleOpenShowroom}
         />
       )}
