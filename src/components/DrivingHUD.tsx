@@ -1,0 +1,1320 @@
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  AlertTriangle,
+  Camera,
+  ChevronLeft,
+  ChevronRight,
+  CloudFog,
+  CloudLightning,
+  CloudRain,
+  Eye,
+  Fuel,
+  Gauge,
+  Home,
+  Lightbulb,
+  Map as MapIcon,
+  Minus,
+  Pause,
+  Play,
+  Plus,
+  Rotate3d,
+  RotateCcw,
+  SlidersHorizontal,
+  Sun,
+  Video,
+  Volume2,
+  VolumeX,
+  ZoomIn,
+  ZoomOut,
+} from 'lucide-react';
+import { TruckSimEngine } from '../game/TruckSimEngine';
+import {
+  CameraMode,
+  GameMode,
+  GameplayOrbitPreset,
+  GraphicsQuality,
+  TruckTelemetry,
+  WeatherType,
+} from '../game/types';
+import { ShowroomVehicleId } from '../game/vehicleShowroom';
+import { MinimapHUD } from './MinimapHUD';
+import { TouchSteeringWheel } from './TouchSteeringWheel';
+
+interface DrivingHUDProps {
+  engine: TruckSimEngine | null;
+  telemetry: TruckTelemetry;
+  gameMode: GameMode;
+  graphicsQuality: GraphicsQuality;
+  onChangeGraphicsQuality: (q: GraphicsQuality) => void;
+  showMirrors: boolean;
+  onToggleMirrors: () => void;
+  showRearCam: boolean;
+  onToggleRearCam: () => void;
+  onShiftUp: () => void;
+  onShiftDown: () => void;
+  onSetGear: (gear: number) => void;
+  onToggleTransmission: () => void;
+  onEmergencyRefuel: () => void;
+  muted: boolean;
+  onToggleMute: () => void;
+  paused: boolean;
+  onTogglePause: () => void;
+  onReturnToMenu: () => void;
+  onRestartMission: () => void;
+  onOpenShowroom: (vehicleId?: ShowroomVehicleId) => void;
+}
+
+function formatTime(hour: number): string {
+  const h = Math.floor(hour) % 24;
+  const m = Math.floor((hour - Math.floor(hour)) * 60);
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+}
+
+function formatCountdown(sec: number): string {
+  const s = Math.max(0, Math.ceil(sec));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${m}:${String(r).padStart(2, '0')}`;
+}
+
+export const DrivingHUD: React.FC<DrivingHUDProps> = ({
+  engine,
+  telemetry,
+  gameMode,
+  graphicsQuality,
+  onChangeGraphicsQuality,
+  showMirrors,
+  onToggleMirrors,
+  showRearCam,
+  onToggleRearCam,
+  onShiftUp,
+  onShiftDown,
+  onSetGear,
+  onToggleTransmission,
+  onEmergencyRefuel,
+  muted,
+  onToggleMute,
+  paused,
+  onTogglePause,
+  onReturnToMenu,
+  onRestartMission,
+  onOpenShowroom,
+}) => {
+  const [showEnvPanel, setShowEnvPanel] = useState(false);
+  const [showCamPanel, setShowCamPanel] = useState(false);
+  const [hudCollapsed, setHudCollapsed] = useState(false);
+  const [showMinimap, setShowMinimap] = useState(true);
+
+  // Active pedal press states
+  const [gasHeld, setGasHeld] = useState(false);
+  const [brakeHeld, setBrakeHeld] = useState(false);
+  const [hornHeld, setHornHeld] = useState(false);
+
+  // Multi-touch 360° camera gesture layer (independent of steering wheel, gas, brake & reverse!)
+  const camGestureRef = useRef<HTMLDivElement>(null);
+  const camPointersRef = useRef<Map<number, { x: number; y: number }>>(new Map());
+  const camPinchDistRef = useRef<number | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number }>({ time: 0, x: 0, y: 0 });
+  const movedDuringTouchRef = useRef(false);
+
+  // Non-passive mouse wheel zoom on the open 3D driving viewport
+  useEffect(() => {
+    const el = camGestureRef.current;
+    if (!el) return;
+    const onWheel = (e: WheelEvent) => {
+      if (!engine || paused) return;
+      e.preventDefault();
+      engine.pinchGameplayZoom(e.deltaY < 0 ? 1.12 : 1 / 1.12);
+    };
+    el.addEventListener('wheel', onWheel, { passive: false });
+    return () => el.removeEventListener('wheel', onWheel);
+  }, [engine, paused]);
+
+  const handleCamPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!engine || paused) return;
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    camPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    movedDuringTouchRef.current = false;
+
+    if (camPointersRef.current.size === 2) {
+      const pts = Array.from(camPointersRef.current.values());
+      camPinchDistRef.current = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+    } else {
+      camPinchDistRef.current = null;
+    }
+  };
+
+  const handleCamPointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!engine || paused) return;
+    const prev = camPointersRef.current.get(e.pointerId);
+    if (!prev) return;
+
+    const dx = e.clientX - prev.x;
+    const dy = e.clientY - prev.y;
+    if (Math.hypot(dx, dy) > 2.5) {
+      movedDuringTouchRef.current = true;
+    }
+    camPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    if (camPointersRef.current.size === 1) {
+      engine.dragOrbit(dx, dy);
+    } else if (camPointersRef.current.size >= 2) {
+      const pts = Array.from(camPointersRef.current.values());
+      const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+      if (camPinchDistRef.current && camPinchDistRef.current > 10 && dist > 10) {
+        engine.pinchGameplayZoom(dist / camPinchDistRef.current);
+      }
+      camPinchDistRef.current = dist;
+    }
+  };
+
+  const handleCamPointerEnd = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (camPointersRef.current.has(e.pointerId)) {
+      camPointersRef.current.delete(e.pointerId);
+      if (!movedDuringTouchRef.current && camPointersRef.current.size === 0 && engine && !paused) {
+        const now = performance.now();
+        const dtTap = now - lastTapRef.current.time;
+        const dTap = Math.hypot(e.clientX - lastTapRef.current.x, e.clientY - lastTapRef.current.y);
+        if (dtTap > 40 && dtTap < 310 && dTap < 36) {
+          engine.resetGameplayCameraLook();
+          lastTapRef.current.time = 0;
+        } else {
+          lastTapRef.current = { time: now, x: e.clientX, y: e.clientY };
+        }
+      }
+    }
+    if (camPointersRef.current.size < 2) {
+      camPinchDistRef.current = null;
+    }
+  };
+
+  // Multi-touch pointer helper for pedals & horn
+  const makeHoldHandlers = (
+    onChange: (pressed: boolean) => void
+  ): React.HTMLAttributes<HTMLButtonElement> => ({
+    onPointerDown: (e) => {
+      e.stopPropagation();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      onChange(true);
+    },
+    onPointerUp: (e) => {
+      e.stopPropagation();
+      onChange(false);
+    },
+    onPointerCancel: (e) => {
+      e.stopPropagation();
+      onChange(false);
+    },
+    onLostPointerCapture: () => {
+      onChange(false);
+    },
+  });
+
+  const isManual = telemetry.transmissionMode === 'manual';
+  const isReverse = telemetry.gear < 0 || telemetry.driveMode === 'R';
+  const isNeutral = telemetry.gear === 0;
+  const mirrorsActive = engine ? engine.getShowHudMirrors() : showMirrors;
+  const rearCamActive = (engine ? engine.getShowRearCamera() : showRearCam) || telemetry.gear < 0;
+  const isHighRange = telemetry.gear >= 6;
+  const rpmPct = Math.min(100, Math.max(0, (telemetry.rpm / 2450) * 100));
+  const rpmHigh = telemetry.rpm > 1950;
+  const leftIndOn =
+    (telemetry.lights.leftIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
+  const rightIndOn =
+    (telemetry.lights.rightIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
+
+  const camLabels: Record<CameraMode, string> = {
+    cockpit: 'Cockpit',
+    chase: 'Chase',
+    side: 'Side',
+    orbit: '360°',
+    hood: 'Hood',
+  };
+
+  const cameraModeItems: { id: CameraMode; label: string }[] = [
+    { id: 'cockpit', label: 'Cockpit' },
+    { id: 'chase', label: 'Chase' },
+    { id: 'side', label: 'Side Follow' },
+    { id: 'orbit', label: '360° Free' },
+    { id: 'hood', label: 'Hood' },
+  ];
+
+  const orbitPresetItems: { id: GameplayOrbitPreset; label: string }[] = [
+    { id: 'front', label: 'Front' },
+    { id: 'rear', label: 'Rear' },
+    { id: 'left', label: 'Left' },
+    { id: 'right', label: 'Right' },
+    { id: 'top', label: 'Top' },
+    { id: 'bottom', label: 'Bottom' },
+    { id: 'fullOrbit', label: 'Full Orbit' },
+  ];
+
+  return (
+    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between">
+      {/* Dedicated Transparent Multi-Touch 360° Camera & Pinch-Zoom Surface (z-0, strictly beneath all driving controls!) */}
+      <div
+        ref={camGestureRef}
+        aria-label="360-degree camera swipe and pinch zoom area"
+        className="fixed inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
+        onPointerDown={handleCamPointerDown}
+        onPointerMove={handleCamPointerMove}
+        onPointerUp={handleCamPointerEnd}
+        onPointerCancel={handleCamPointerEnd}
+      />
+
+      {/* Collision Red Edge Flash */}
+      {telemetry.collisionFlash > 0.05 && (
+        <div
+          className="fixed inset-0 z-20 pointer-events-none border-4 border-red-500/80"
+          style={{ opacity: telemetry.collisionFlash * 0.75 }}
+        />
+      )}
+
+      {/* ================================================= */}
+      {/* TOP BAR: ROUTE / MISSION + VEHICLE UTILITIES      */}
+      {/* ================================================= */}
+      <div className="relative z-10 pointer-events-auto flex items-center justify-between gap-2 px-2.5 sm:px-4 py-1.5 bg-[#0b0f17]/88 border-b border-slate-800/90">
+        {/* Left: Zone & Mission GPS Strip */}
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            onClick={onReturnToMenu}
+            title="Main Menu"
+            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
+          >
+            <Home className="w-4 h-4" />
+          </button>
+
+          <div className="min-w-0">
+            <div className="flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-white truncate">
+              <span className="truncate">{telemetry.zoneName}</span>
+              <span className="text-slate-500 hidden sm:inline">·</span>
+              <span className="font-mono-num text-xs text-slate-300 hidden sm:inline">
+                {formatTime(telemetry.timeOfDay)}
+              </span>
+              <span className="text-slate-500 hidden md:inline">·</span>
+              <span className="font-mono-num text-xs text-slate-400 hidden md:inline">
+                Grade {telemetry.slopePct >= 0 ? '+' : ''}
+                {telemetry.slopePct.toFixed(1)}%
+              </span>
+            </div>
+
+            {telemetry.mission.active ? (
+              <div className="flex items-center gap-2 text-[11px] text-amber-300 truncate">
+                <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
+                {telemetry.mission.distanceRemainingM > 0 && (
+                  <span className="font-mono-num text-white shrink-0">
+                    {telemetry.mission.distanceRemainingM >= 1000
+                      ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(2)} km`
+                      : `${Math.round(telemetry.mission.distanceRemainingM)} m`}
+                  </span>
+                )}
+                {gameMode === 'parking' ? (
+                  <span className="font-mono-num text-emerald-400 shrink-0">
+                    Align {telemetry.mission.parkingAlignment}%
+                  </span>
+                ) : (
+                  <>
+                    <span className="font-mono-num text-emerald-400 shrink-0">
+                      Cargo {Math.round(telemetry.mission.cargoIntegrity)}%
+                    </span>
+                    <span className="font-mono-num text-slate-300 shrink-0">
+                      {formatCountdown(telemetry.mission.timeRemainingSec)}
+                    </span>
+                  </>
+                )}
+              </div>
+            ) : (
+              <div className="text-[11px] text-slate-400 truncate">
+                Volvo FH16 500 {isManual ? '10-Speed' : 'Auto'} · {telemetry.odometerKm.toFixed(2)} km ·{' '}
+                {telemetry.trailerAttached ? '12m Trailer Coupled' : 'Tractor Bobtail'}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Right: Vehicle Utility Switches */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            onClick={() => engine?.cycleCamera()}
+            title="Switch Camera (V)"
+            className="touch-control flex items-center gap-1.5 h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 whitespace-nowrap"
+          >
+            <Camera className="w-3.5 h-3.5 text-amber-400" />
+            <span className="hidden sm:inline">{camLabels[telemetry.cameraMode]}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setShowCamPanel((v) => {
+                const next = !v;
+                if (next) setShowEnvPanel(false);
+                return next;
+              });
+            }}
+            title="360° Camera Angles & Zoom"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              showCamPanel
+                ? 'bg-amber-500 text-slate-950 font-semibold'
+                : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <Rotate3d className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">360° Cam</span>
+          </button>
+
+          <button
+            onClick={onToggleMirrors}
+            title="Toggle Live Side Mirrors (M)"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              mirrorsActive
+                ? 'bg-sky-600 text-white'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span className="hidden md:inline">Mirrors</span>
+          </button>
+
+          <button
+            onClick={onToggleRearCam}
+            title="Toggle Live Rear Backup Camera (B)"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              rearCamActive
+                ? isReverse
+                  ? 'bg-amber-500 text-slate-950 font-semibold'
+                  : 'bg-sky-600 text-white'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            <Video className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Rear Cam</span>
+          </button>
+
+          <button
+            onClick={() => setShowMinimap((m) => !m)}
+            title="Toggle GPS Minimap"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              showMinimap
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            <MapIcon className="w-3.5 h-3.5" />
+            <span className="hidden lg:inline">Map</span>
+          </button>
+
+          <button
+            onClick={() => engine?.cycleHeadlights()}
+            title="Headlights Off / Low / High (L)"
+            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              telemetry.lights.headlights === 2
+                ? 'bg-blue-600 text-white'
+                : telemetry.lights.headlights === 1
+                ? 'bg-amber-500 text-slate-950'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            <Lightbulb className="w-3.5 h-3.5" />
+            <span className="hidden sm:inline">
+              {telemetry.lights.headlights === 2
+                ? 'High'
+                : telemetry.lights.headlights === 1
+                ? 'Low'
+                : 'Off'}
+            </span>
+          </button>
+
+          <button
+            onClick={() => engine?.toggleWipers()}
+            title="Windshield Wipers (K)"
+            className={`touch-control hidden sm:flex items-center h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+              telemetry.lights.wipers
+                ? 'bg-emerald-600 text-white'
+                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+            }`}
+          >
+            Wipers
+          </button>
+
+          <button
+            onClick={() => {
+              setShowEnvPanel((v) => {
+                const next = !v;
+                if (next) setShowCamPanel(false);
+                return next;
+              });
+            }}
+            title="Weather, Time & Graphics"
+            className={`touch-control flex items-center justify-center w-9 h-9 rounded-lg ${
+              showEnvPanel ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+            }`}
+          >
+            <SlidersHorizontal className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={() => engine?.resetTruckOnRoad()}
+            title="Reset Truck to Road"
+            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </button>
+
+          <button
+            onClick={onToggleMute}
+            title="Toggle Audio"
+            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+          >
+            {muted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
+          </button>
+
+          <button
+            onClick={onTogglePause}
+            title="Pause"
+            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+          >
+            {paused ? <Play className="w-4 h-4 text-emerald-400" /> : <Pause className="w-4 h-4" />}
+          </button>
+        </div>
+      </div>
+
+      {/* LIVE GPS MINIMAP (HIGHWAY + ENTRANCE/EXIT SLIP ROADS + PETROL STATION) */}
+      {showMinimap && (
+        <MinimapHUD engine={engine} telemetry={telemetry} showMirrors={mirrorsActive} />
+      )}
+
+      {/* ================================================= */}
+      {/* CENTER FLOATING ALERTS (MIRRORS / REFUEL / 360°)  */}
+      {/* ================================================= */}
+      <div className="relative z-10 flex-1 flex flex-col items-center justify-start pt-2 px-4 pointer-events-none">
+        {mirrorsActive && (
+          <div className="w-full flex items-center justify-between px-1 sm:px-2 text-[10px] font-mono-num text-slate-300/90">
+            <span className="bg-[#0b0f17]/80 px-1.5 py-0.5 rounded">L MIRROR</span>
+            <span className="bg-[#0b0f17]/80 px-1.5 py-0.5 rounded">R MIRROR</span>
+          </div>
+        )}
+
+        {/* 360-Degree Gameplay Camera Modes, Views & Smooth Zoom Panel */}
+        {showCamPanel && (
+          <div className="pointer-events-auto mt-1.5 w-full max-w-lg bg-[#0b0f17]/94 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <Rotate3d className="w-4 h-4 text-amber-400 shrink-0" />
+                <span className="font-display font-semibold text-sm text-white truncate">
+                  360° Gameplay Camera
+                </span>
+                <span className="text-[11px] text-slate-400 hidden sm:inline">
+                  Swipe screen to rotate · Pinch to zoom
+                </span>
+              </div>
+              <button
+                onClick={() => setShowCamPanel(false)}
+                className="touch-control text-slate-400 hover:text-white px-2 py-0.5 text-xs"
+              >
+                Close
+              </button>
+            </div>
+
+            {/* Driving Camera Modes */}
+            <div className="mb-2">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1 font-medium">
+                Camera Mode
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {cameraModeItems.map((m) => {
+                  const active = telemetry.cameraMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      onClick={() => engine?.setCameraMode(m.id)}
+                      className={`touch-control min-h-[38px] px-1.5 py-1.5 rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-amber-500 text-slate-950 font-semibold'
+                          : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                      }`}
+                    >
+                      {m.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* 360-Degree Angle Views */}
+            <div className="mb-2.5">
+              <div className="text-[10px] uppercase tracking-wider text-slate-400 mb-1 font-medium">
+                360° Angle Views
+              </div>
+              <div className="grid grid-cols-4 sm:grid-cols-7 gap-1.5">
+                {orbitPresetItems.map((p) => {
+                  const active =
+                    telemetry.cameraMode === 'orbit' && telemetry.cameraOrbitPreset === p.id;
+                  return (
+                    <button
+                      key={p.id}
+                      onClick={() => engine?.setGameplayOrbitPreset(p.id)}
+                      className={`touch-control min-h-[38px] px-1.5 py-1.5 rounded-lg font-medium text-[11px] whitespace-nowrap transition-colors ${
+                        active
+                          ? 'bg-sky-500 text-slate-950 font-semibold'
+                          : 'bg-slate-800/95 text-slate-200 hover:bg-slate-700'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Smooth Zoom Controls + Reset */}
+            <div className="pt-2 border-t border-slate-800 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={() => engine?.zoomGameplayCamera('out')}
+                  className="touch-control h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center gap-1.5 font-medium"
+                >
+                  <ZoomOut className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Zoom Out</span>
+                </button>
+                <span className="font-mono-num text-xs font-semibold text-slate-200 w-12 text-center">
+                  {telemetry.cameraZoomPct}%
+                </span>
+                <button
+                  onClick={() => engine?.zoomGameplayCamera('in')}
+                  className="touch-control h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center gap-1.5 font-medium"
+                >
+                  <ZoomIn className="w-3.5 h-3.5 text-amber-400" />
+                  <span>Zoom In</span>
+                </button>
+              </div>
+
+              <button
+                onClick={() => engine?.resetGameplayCameraLook()}
+                className="touch-control h-9 px-3 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center gap-1.5 font-medium"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset</span>
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Spacer so floating alerts sit cleanly beneath live Rear Backup Camera when active */}
+        {rearCamActive && <div className="h-[19vh] max-h-40 shrink-0" />}
+
+        {/* Dangerous Mountain Hairpin Turn Warning Sign */}
+        {telemetry.sharpTurnWarning && (
+          <div className="mt-1 px-3.5 py-1.5 rounded-lg border-2 bg-amber-400 border-slate-950 text-slate-950 flex items-center gap-2 shadow-xl text-xs font-display font-bold tracking-wide">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span>
+              {telemetry.sharpTurnWarning === 'left'
+                ? '↶ SHARP LEFT HAIRPIN AHEAD'
+                : '↷ SHARP RIGHT HAIRPIN AHEAD'}
+            </span>
+            <span className="hidden sm:inline text-[11px] font-semibold opacity-85">
+              · SLOW DOWN &amp; DOWNSHIFT
+            </span>
+          </div>
+        )}
+
+        {telemetry.fuelPct <= 0.5 ? (
+          <div className="pointer-events-auto mt-1.5 px-3.5 py-2 rounded-xl bg-red-950/95 border border-red-500 text-xs font-medium text-red-100 flex items-center gap-2.5 shadow-2xl">
+            <Fuel className="w-4 h-4 text-red-400 shrink-0" />
+            <span>Diesel Tank Empty (0 L)</span>
+            <button
+              onClick={onEmergencyRefuel}
+              className="touch-control px-3 py-1.5 rounded-lg bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-xs whitespace-nowrap"
+            >
+              Emergency Diesel (+25%)
+            </button>
+          </div>
+        ) : telemetry.fuelPct < 15 ? (
+          <div className="mt-1 px-3 py-1 rounded-md bg-amber-950/90 border border-amber-500/60 text-xs font-medium text-amber-200 flex items-center gap-1.5">
+            <Fuel className="w-3.5 h-3.5 text-amber-400" />
+            Low Diesel ({Math.round(telemetry.fuelLitersRemaining)}L ·{' '}
+            {Math.round(telemetry.fuelPct)}%) — Pump {Math.round(telemetry.distanceToPumpM)}m
+          </div>
+        ) : null}
+
+        {telemetry.isRefueling ? (
+          <div className="mt-2 w-72 sm:w-80 bg-[#0b0f17]/94 border border-emerald-500/80 rounded-xl px-3.5 py-2.5 shadow-2xl">
+            <div className="flex items-center justify-between text-xs font-semibold text-emerald-300">
+              <span className="flex items-center gap-1.5">
+                <Fuel className="w-4 h-4 text-emerald-400" />
+                REFUELING DIESEL
+              </span>
+              <span className="font-mono-num text-white font-bold">
+                {Math.round(telemetry.fuelPct)}%
+              </span>
+            </div>
+            <div className="mt-1.5 h-2.5 bg-slate-800 rounded overflow-hidden">
+              <div
+                className="h-full bg-emerald-500 transition-all duration-100"
+                style={{ width: `${Math.min(100, telemetry.fuelPct)}%` }}
+              />
+            </div>
+            <div className="mt-1.5 flex items-center justify-between text-[11px] font-mono-num text-slate-300">
+              <span>{telemetry.refuelLiters.toFixed(1)} L pumped</span>
+              <span className="text-amber-300 font-semibold">
+                ₹{Math.round(telemetry.refuelLiters * 89.62).toLocaleString('en-IN')}
+              </span>
+            </div>
+          </div>
+        ) : telemetry.nearRefuel ? (
+          <div className="mt-2 flex items-center gap-2 bg-[#0b0f17]/92 border border-amber-500/70 rounded-xl px-3.5 py-2 shadow-xl">
+            <Fuel className="w-4 h-4 text-amber-400 shrink-0" />
+            <span className="text-xs font-medium text-slate-100">
+              {telemetry.speedKmh > 6
+                ? 'Bharat Petrol Pump — Slow down & stop under canopy to refuel'
+                : 'Stopped at Petrol Pump — Diesel refueling ready'}
+            </span>
+            {telemetry.speedKmh <= 12 && (
+              <button
+                onClick={() => engine?.refuelNow()}
+                className="pointer-events-auto touch-control px-2.5 py-1 rounded-md bg-emerald-600 hover:bg-emerald-500 text-white text-[11px] font-semibold shrink-0"
+              >
+                Stop & Refuel
+              </button>
+            )}
+          </div>
+        ) : null}
+
+        {gameMode === 'parking' && telemetry.mission.parkingHoldProgress > 0.02 && !telemetry.mission.completed && (
+          <div className="mt-2 w-56 bg-[#0b0f17]/90 border border-emerald-500/60 rounded-lg p-2">
+            <div className="text-[11px] font-medium text-emerald-300 text-center mb-1">
+              Parking Bay Aligned...
+            </div>
+            <div className="h-2 bg-slate-800 rounded overflow-hidden">
+              <div
+                className="h-full bg-emerald-500"
+                style={{ width: `${Math.round(telemetry.mission.parkingHoldProgress * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+
+        {/* Weather, Time & Graphics Quality Quick Popover */}
+        {showEnvPanel && (
+          <div className="pointer-events-auto mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3.5 shadow-2xl text-xs">
+            <div className="flex items-center justify-between mb-2.5">
+              <span className="font-display font-semibold text-sm text-white">
+                Weather, Time & Graphics
+              </span>
+              <button
+                onClick={() => setShowEnvPanel(false)}
+                className="text-slate-400 hover:text-white px-2 py-0.5"
+              >
+                Close
+              </button>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <div className="text-slate-400 mb-1.5 font-medium">Weather</div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {(
+                    [
+                      { id: 'clear', label: 'Clear', icon: Sun },
+                      { id: 'rain', label: 'Rain', icon: CloudRain },
+                      { id: 'fog', label: 'Fog', icon: CloudFog },
+                      { id: 'storm', label: 'Storm', icon: CloudLightning },
+                    ] as { id: WeatherType; label: string; icon: React.ComponentType<{ className?: string }> }[]
+                  ).map((w) => {
+                    const Icon = w.icon;
+                    return (
+                      <button
+                        key={w.id}
+                        onClick={() => engine?.setWeather(w.id)}
+                        className={`touch-control flex items-center gap-1.5 px-2.5 py-2 rounded-lg font-medium ${
+                          telemetry.weather === w.id
+                            ? 'bg-amber-500 text-slate-950'
+                            : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                        }`}
+                      >
+                        <Icon className="w-3.5 h-3.5" />
+                        {w.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div>
+                <div className="text-slate-400 mb-1.5 font-medium">
+                  Time ({formatTime(telemetry.timeOfDay)})
+                </div>
+                <div className="grid grid-cols-2 gap-1.5">
+                  {[
+                    { label: 'Dawn', h: 6.4 },
+                    { label: 'Noon', h: 12.2 },
+                    { label: 'Sunset', h: 17.8 },
+                    { label: 'Night', h: 22.5 },
+                  ].map((t) => (
+                    <button
+                      key={t.label}
+                      onClick={() => engine?.setTimeOfDay(t.h, true)}
+                      className="touch-control px-2.5 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium"
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            <div className="mt-3 pt-2.5 border-t border-slate-800">
+              <div className="text-slate-400 mb-1.5 font-medium">Graphics Quality</div>
+              <div className="grid grid-cols-4 gap-1.5">
+                {(
+                  [
+                    { id: 'low', label: 'Low' },
+                    { id: 'medium', label: 'Medium' },
+                    { id: 'high', label: 'High' },
+                    { id: 'ultra', label: 'Ultra' },
+                  ] as { id: GraphicsQuality; label: string }[]
+                ).map((q) => (
+                  <button
+                    key={q.id}
+                    onClick={() => onChangeGraphicsQuality(q.id)}
+                    className={`touch-control py-2 rounded-lg font-medium ${
+                      graphicsQuality === q.id
+                        ? 'bg-amber-500 text-slate-950 font-semibold'
+                        : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                    }`}
+                  >
+                    {q.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {gameMode === 'free' && (
+              <div className="mt-3 pt-2.5 border-t border-slate-800 flex justify-end">
+                <button
+                  onClick={() => engine?.toggleTrailerAttached()}
+                  className="touch-control px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium"
+                >
+                  {telemetry.trailerAttached ? 'Detach Trailer' : 'Attach Trailer'}
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+
+      {/* ================================================= */}
+      {/* BOTTOM LANDSCAPE CONTROLS:                        */}
+      {/* LEFT: REALISTIC STEERING WHEEL (+ INDICATORS/HORN)*/}
+      {/* CENTER: COMPACT DIGITAL GAUGES                    */}
+      {/* RIGHT: REVERSE BUTTON + BRAKE + ACCELERATOR       */}
+      {/* ================================================= */}
+      <div className="relative z-10 pointer-events-none flex items-end justify-between gap-2 px-3 sm:px-5 pb-3 sm:pb-4">
+        {/* BOTTOM-LEFT: INDICATORS/HORN + REALISTIC STEERING WHEEL */}
+        <div className="pointer-events-auto flex flex-col items-start gap-2">
+          <div className="flex items-center gap-1.5">
+            <button
+              onClick={() => engine?.toggleLeftIndicator()}
+              title="Left Indicator (Z)"
+              className={`touch-control w-10 h-9 rounded-lg flex items-center justify-center border ${
+                leftIndOn
+                  ? 'bg-emerald-500 border-emerald-300 text-slate-950'
+                  : telemetry.lights.leftIndicator
+                  ? 'bg-emerald-950/90 border-emerald-500 text-emerald-300'
+                  : 'bg-[#0b0f17]/88 border-slate-700 text-slate-300'
+              }`}
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </button>
+
+            <button
+              onClick={() => engine?.toggleHazards()}
+              title="Hazard Lights"
+              className={`touch-control w-9 h-9 rounded-lg flex items-center justify-center border text-xs font-bold ${
+                telemetry.lights.hazards
+                  ? 'bg-amber-500 border-amber-300 text-slate-950'
+                  : 'bg-[#0b0f17]/88 border-slate-700 text-amber-400'
+              }`}
+            >
+              ▲
+            </button>
+
+            <button
+              onClick={() => engine?.toggleRightIndicator()}
+              title="Right Indicator (X)"
+              className={`touch-control w-10 h-9 rounded-lg flex items-center justify-center border ${
+                rightIndOn
+                  ? 'bg-emerald-500 border-emerald-300 text-slate-950'
+                  : telemetry.lights.rightIndicator
+                  ? 'bg-emerald-950/90 border-emerald-500 text-emerald-300'
+                  : 'bg-[#0b0f17]/88 border-slate-700 text-slate-300'
+              }`}
+            >
+              <ChevronRight className="w-5 h-5" />
+            </button>
+
+            <button
+              {...makeHoldHandlers((p) => {
+                setHornHeld(p);
+                engine?.setControlInput({ horn: p });
+              })}
+              title="Air Horn (H)"
+              className={`touch-control h-9 px-3 rounded-lg border font-display text-xs font-bold tracking-wide ${
+                hornHeld
+                  ? 'bg-amber-500 border-amber-300 text-slate-950 scale-95'
+                  : 'bg-[#0b0f17]/88 border-slate-700 text-slate-100'
+              }`}
+            >
+              HORN
+            </button>
+          </div>
+
+          {/* Realistic Steering Wheel with Smooth Left & Right Touch Movement */}
+          <TouchSteeringWheel
+            steerAngleNorm={telemetry.steerAngleNorm}
+            onSteerAxis={(axis) => engine?.setControlInput({ steerAxis: axis })}
+          />
+        </div>
+
+        {/* BOTTOM-CENTER: COMPACT VOLVO DIGITAL GAUGE STRIP */}
+        <div className="pointer-events-auto hidden md:flex flex-col items-center">
+          <button
+            onClick={() => setHudCollapsed((c) => !c)}
+            className="touch-control mb-1 px-2.5 py-0.5 rounded-t-md bg-[#0b0f17]/88 border border-b-0 border-slate-700/80 text-[10px] text-slate-400 hover:text-white flex items-center gap-1"
+          >
+            <Gauge className="w-3 h-3" />
+            {hudCollapsed ? 'Show Gauges' : 'Hide Gauges'}
+          </button>
+
+          {!hudCollapsed && (
+            <div className="bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl px-4 py-2 flex items-center gap-5 shadow-xl">
+              {/* Speed */}
+              <div className="text-center w-16">
+                <div className="font-mono-num text-2xl font-bold leading-none text-white">
+                  {Math.round(telemetry.speedKmh)}
+                </div>
+                <div className="text-[10px] text-slate-400 mt-0.5 font-medium">KM/H</div>
+              </div>
+
+              {/* RPM Tachometer */}
+              <div className="w-36">
+                <div className="flex items-center justify-between text-[10px] font-mono-num mb-1">
+                  <span className="text-slate-400">RPM</span>
+                  <span className={rpmHigh ? 'text-red-400 font-bold' : 'text-amber-400'}>
+                    {Math.round(telemetry.rpm)}
+                  </span>
+                </div>
+                <div className="h-2.5 bg-slate-800 rounded overflow-hidden">
+                  <div
+                    className={`h-full transition-all duration-75 ${
+                      rpmHigh ? 'bg-red-500' : 'bg-amber-400'
+                    }`}
+                    style={{ width: `${rpmPct}%` }}
+                  />
+                </div>
+                <div className="flex justify-between text-[9px] text-slate-500 font-mono-num mt-0.5">
+                  <span>0.5</span>
+                  <span>1.2</span>
+                  <span>1.8</span>
+                  <span className="text-red-400">2.4</span>
+                </div>
+              </div>
+
+              {/* 10-Speed / Auto Gear & VEB+ Indicator */}
+              <div className="text-center px-3 border-x border-slate-800 min-w-[74px]">
+                <div className="flex items-center justify-center gap-1">
+                  <div
+                    className={`font-display text-2xl font-bold leading-none ${
+                      isReverse
+                        ? 'text-red-400'
+                        : isNeutral
+                        ? 'text-slate-300'
+                        : 'text-amber-400'
+                    }`}
+                  >
+                    {telemetry.gearLabel}
+                  </div>
+                  {telemetry.shiftHint === 'up' && (
+                    <span className="text-xs font-bold text-emerald-400 leading-none">▲</span>
+                  )}
+                  {telemetry.shiftHint === 'down' && (
+                    <span className="text-xs font-bold text-amber-300 leading-none">▼</span>
+                  )}
+                </div>
+                <div className="text-[10px] mt-0.5 font-mono-num">
+                  {telemetry.engineBrakeActive ? (
+                    <span className="text-sky-400 font-bold">VEB+</span>
+                  ) : isManual ? (
+                    <span className="text-slate-400">
+                      {isReverse ? 'REV' : isNeutral ? 'NEUT' : isHighRange ? 'HI 6-10' : 'LO 1-5'}
+                    </span>
+                  ) : (
+                    <span className="text-slate-400">AUTO</span>
+                  )}
+                </div>
+              </div>
+
+              {/* Fuel, Engine Temp & Air Pressure */}
+              <div className="flex flex-col gap-1 w-32 text-[10px] font-mono-num">
+                <div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>
+                      {telemetry.isRefueling
+                        ? 'FILL'
+                        : `${telemetry.fuelConsumptionLph.toFixed(0)}L/h`}
+                    </span>
+                    <span
+                      className={
+                        telemetry.isRefueling
+                          ? 'text-emerald-300 font-bold'
+                          : telemetry.fuelPct < 20
+                          ? 'text-red-400'
+                          : 'text-emerald-400'
+                      }
+                    >
+                      {Math.round(telemetry.fuelLitersRemaining)}L
+                    </span>
+                  </div>
+                  <div className="h-1 bg-slate-800 rounded overflow-hidden mt-0.5">
+                    <div
+                      className={`h-full ${
+                        telemetry.fuelPct < 20 ? 'bg-red-500' : 'bg-emerald-500'
+                      }`}
+                      style={{ width: `${telemetry.fuelPct}%` }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>TEMP</span>
+                    <span className={telemetry.engineTempC > 99 ? 'text-red-400 font-bold' : 'text-amber-300'}>
+                      {Math.round(telemetry.engineTempC)}°C
+                    </span>
+                  </div>
+                  <div className="h-1 bg-slate-800 rounded overflow-hidden mt-0.5">
+                    <div
+                      className={`h-full ${
+                        telemetry.engineTempC > 99 ? 'bg-red-500' : 'bg-amber-400'
+                      }`}
+                      style={{
+                        width: `${Math.min(100, Math.max(8, ((telemetry.engineTempC - 55) / 60) * 100))}%`,
+                      }}
+                    />
+                  </div>
+                </div>
+                <div>
+                  <div className="flex justify-between text-slate-400">
+                    <span>AIR</span>
+                    <span className={telemetry.airPressureBar < 6 ? 'text-red-400' : 'text-sky-400'}>
+                      {telemetry.airPressureBar.toFixed(1)}B
+                    </span>
+                  </div>
+                  <div className="h-1 bg-slate-800 rounded overflow-hidden mt-0.5">
+                    <div
+                      className={`h-full ${
+                        telemetry.airPressureBar < 6 ? 'bg-red-500' : 'bg-sky-400'
+                      }`}
+                      style={{ width: `${Math.min(100, (telemetry.airPressureBar / 10) * 100)}%` }}
+                    />
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* BOTTOM-RIGHT: 10-SPEED GEARBOX SHIFTER POD + BRAKE + ACCELERATOR */}
+        <div className="pointer-events-auto flex flex-col items-end gap-2">
+          {/* Compact Mobile Speed/Gear/Fuel readout on narrow viewports */}
+          <div className="flex md:hidden items-center gap-2 bg-[#0b0f17]/90 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-mono-num">
+            <span className="text-white font-bold">{Math.round(telemetry.speedKmh)} km/h</span>
+            <span className={isReverse ? 'text-red-400 font-bold' : 'text-amber-400 font-bold'}>
+              G:{telemetry.gearLabel}
+            </span>
+            {telemetry.engineBrakeActive && (
+              <span className="text-sky-400 font-bold">VEB+</span>
+            )}
+            <span className={telemetry.fuelPct < 20 ? 'text-red-400' : 'text-emerald-400'}>
+              {Math.round(telemetry.fuelLitersRemaining)}L
+            </span>
+          </div>
+
+          {/* Mobile-Friendly 10-Speed Manual / I-Shift Auto Gearbox Pod */}
+          <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl p-1.5 shadow-xl flex flex-col gap-1.5 min-w-[172px] sm:min-w-[204px]">
+            {/* Top Mode Row: 10-SPD/AUTO Toggle + Neutral + Reverse */}
+            <div className="grid grid-cols-3 gap-1">
+              <button
+                onClick={onToggleTransmission}
+                title="Switch 10-Speed Manual / Auto (G)"
+                className={`touch-control h-8 px-1.5 rounded-lg text-[10px] font-display font-bold tracking-wide transition-colors ${
+                  isManual
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-sky-600 text-white'
+                }`}
+              >
+                {isManual ? '10-SPD' : 'AUTO'}
+              </button>
+
+              <button
+                onClick={() => onSetGear(0)}
+                title="Neutral (N)"
+                className={`touch-control h-8 px-1.5 rounded-lg text-[11px] font-mono-num font-bold transition-colors ${
+                  isNeutral
+                    ? 'bg-slate-200 text-slate-950'
+                    : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+                }`}
+              >
+                N
+              </button>
+
+              <button
+                onClick={() => engine?.toggleReverse()}
+                aria-label="Toggle Reverse"
+                title="Reverse (R)"
+                className={`touch-control h-8 px-1.5 rounded-lg text-[11px] font-mono-num font-bold transition-colors ${
+                  isReverse
+                    ? 'bg-red-600 text-white'
+                    : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+                }`}
+              >
+                {isReverse ? 'REV ●' : 'R'}
+              </button>
+            </div>
+
+            {/* Shifter Row: Downshift (-) | Live Gear & Range | Upshift (+) */}
+            {isManual ? (
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={onShiftDown}
+                  aria-label="Shift Gear Down"
+                  title="Downshift (Q)"
+                  className={`touch-control w-12 h-11 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
+                    telemetry.shiftHint === 'down'
+                      ? 'bg-amber-500/20 border-amber-400 text-amber-300'
+                      : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
+                  }`}
+                >
+                  <Minus className="w-5 h-5" />
+                </button>
+
+                <div className="flex-1 h-11 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-1.5">
+                  <div className="flex items-center gap-1 leading-none">
+                    <span
+                      className={`font-mono-num text-lg font-bold ${
+                        isReverse
+                          ? 'text-red-400'
+                          : isNeutral
+                          ? 'text-slate-300'
+                          : 'text-amber-400'
+                      }`}
+                    >
+                      {telemetry.gearLabel}
+                    </span>
+                    {telemetry.shiftHint === 'up' && (
+                      <span className="text-[11px] font-bold text-emerald-400">▲</span>
+                    )}
+                    {telemetry.shiftHint === 'down' && (
+                      <span className="text-[11px] font-bold text-amber-300">▼</span>
+                    )}
+                  </div>
+                  <span className="text-[9px] font-mono-num text-slate-400 leading-none mt-0.5">
+                    {telemetry.engineBrakeActive
+                      ? 'VEB+'
+                      : isReverse
+                      ? 'REV'
+                      : isNeutral
+                      ? 'NEUT'
+                      : isHighRange
+                      ? 'HI 6-10'
+                      : 'LO 1-5'}
+                  </span>
+                </div>
+
+                <button
+                  onClick={onShiftUp}
+                  aria-label="Shift Gear Up"
+                  title="Upshift (E)"
+                  className={`touch-control w-12 h-11 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
+                    telemetry.shiftHint === 'up'
+                      ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
+                      : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
+                  }`}
+                >
+                  <Plus className="w-5 h-5" />
+                </button>
+              </div>
+            ) : (
+              <div className="h-10 rounded-lg bg-slate-950/90 border border-slate-700 px-3 flex items-center justify-between">
+                <span className="text-[11px] font-medium text-slate-400">
+                  {telemetry.engineBrakeActive ? 'VEB+ BRAKE' : 'I-SHIFT'}
+                </span>
+                <span
+                  className={`font-mono-num text-lg font-bold ${
+                    isReverse ? 'text-red-400' : 'text-amber-400'
+                  }`}
+                >
+                  {telemetry.gearLabel}
+                </span>
+              </div>
+            )}
+          </div>
+
+          {/* Realistic Multi-Touch Metallic Pedals: BRAKE & ACCELERATOR ONLY */}
+          <div className="flex items-end gap-3">
+            {/* Brake Pedal */}
+            <button
+              {...makeHoldHandlers((p) => {
+                setBrakeHeld(p);
+                engine?.setControlInput({ brake: p ? 1 : 0 });
+              })}
+              aria-label="Brake Pedal"
+              className={`touch-control w-20 h-24 sm:w-24 sm:h-26 rounded-xl border-2 flex flex-col items-center justify-between py-2.5 transition-transform shadow-xl ${
+                brakeHeld
+                  ? 'bg-red-600 border-red-300 text-white scale-95 translate-y-1'
+                  : 'bg-[#0b0f17]/90 border-red-900/80 text-red-200'
+              }`}
+            >
+              <span className="text-xs font-display font-bold tracking-wider">BRAKE</span>
+              <div className="w-12 space-y-1.5">
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+              </div>
+              <span className="text-[10px] font-mono-num opacity-70">S / ↓</span>
+            </button>
+
+            {/* Accelerator Pedal */}
+            <button
+              {...makeHoldHandlers((p) => {
+                setGasHeld(p);
+                engine?.setControlInput({ throttle: p ? 1 : 0 });
+              })}
+              aria-label="Accelerator Pedal"
+              className={`touch-control w-20 h-28 sm:w-24 sm:h-32 rounded-xl border-2 flex flex-col items-center justify-between py-3 transition-transform shadow-xl ${
+                gasHeld
+                  ? 'bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-1'
+                  : 'bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200'
+              }`}
+            >
+              <span className="text-xs font-display font-bold tracking-wider">GAS</span>
+              <div className="w-12 space-y-1.5">
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1.5 bg-current opacity-45 rounded" />
+              </div>
+              <span className="text-[10px] font-mono-num opacity-70">W / ↑</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ================================================= */}
+      {/* PAUSE MODAL                                       */}
+      {/* ================================================= */}
+      {paused && (
+        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#111827] border border-slate-700 rounded-2xl p-6 shadow-2xl">
+            <h2 className="font-display text-2xl font-bold text-white">Simulation Paused</h2>
+            <p className="text-sm text-slate-400 mt-1">
+              Volvo FH16 500 ({isManual ? '10-Speed Manual' : 'I-Shift Auto'}) · {telemetry.zoneName}
+            </p>
+            <p className="text-xs text-emerald-400 mt-1">Progress auto-saved to this device</p>
+
+            <div className="mt-4 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1">
+              <div className="font-semibold text-white mb-1">Controls</div>
+              <div>Steering Wheel — Drag left/right (or A/D, ←/→)</div>
+              <div>Gas & Brake Pedals — Accelerate & Brake (or W/S, ↑/↓)</div>
+              <div>10-Speed Gearbox — + / − Shift (E / Q) · N Neutral · R Reverse · G Manual/Auto</div>
+              <div>B — Rear Camera · M — Side Mirrors · V — Camera · Swipe — 360° Look · L — Lights</div>
+            </div>
+
+            <div className="mt-5 flex flex-wrap gap-2.5">
+              <button
+                onClick={onTogglePause}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm"
+              >
+                Resume Driving
+              </button>
+              <button
+                onClick={() => onOpenShowroom('volvoFH16')}
+                className="py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm"
+              >
+                360° Showroom
+              </button>
+              <button
+                onClick={() => {
+                  onRestartMission();
+                  onTogglePause();
+                }}
+                className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm"
+              >
+                Restart
+              </button>
+              <button
+                onClick={onReturnToMenu}
+                className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm"
+              >
+                Main Menu
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================= */}
+      {/* MISSION COMPLETE / FAILED OVERLAY                 */}
+      {/* ================================================= */}
+      {(telemetry.mission.completed || telemetry.mission.failed) && (
+        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-4">
+          <div className="w-full max-w-md bg-[#111827] border border-slate-700 rounded-2xl p-6 shadow-2xl text-center">
+            <h2
+              className={`font-display text-2xl font-bold ${
+                telemetry.mission.completed ? 'text-emerald-400' : 'text-red-400'
+              }`}
+            >
+              {telemetry.mission.completed ? 'Job Completed' : 'Job Failed'}
+            </h2>
+            <p className="text-sm text-slate-300 mt-1">{telemetry.mission.title}</p>
+
+            {telemetry.mission.completed ? (
+              <div className="mt-4 grid grid-cols-2 gap-3 text-left bg-slate-900 rounded-xl p-3.5 border border-slate-800">
+                <div>
+                  <div className="text-xs text-slate-400">Payout Earned</div>
+                  <div className="font-mono-num text-xl font-bold text-amber-400">
+                    ₹{telemetry.mission.rewardEarned.toLocaleString('en-IN')}
+                  </div>
+                </div>
+                <div>
+                  <div className="text-xs text-slate-400">Cargo Integrity</div>
+                  <div className="font-mono-num text-xl font-bold text-emerald-400">
+                    {Math.round(telemetry.mission.cargoIntegrity)}%
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="mt-4 p-3 rounded-xl bg-red-950/60 border border-red-800 text-sm text-red-200">
+                {telemetry.mission.failReason}
+              </div>
+            )}
+
+            <div className="mt-5 flex gap-2.5">
+              <button
+                onClick={onRestartMission}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm"
+              >
+                Drive Again
+              </button>
+              <button
+                onClick={onReturnToMenu}
+                className="flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm"
+              >
+                Select Mode
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};

@@ -1,0 +1,6 @@
+{
+  "name": "REAL TRUCK SIMULATOR 3D",
+  "description": "Realistic 3D Volvo FH16 500 truck driving simulator set across Indian mountain roads, bridges, tunnels, and villages with manual 10-speed gearbox, live mirrors, physics, and mobile landscape controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
