@@ -1,0 +1,12 @@
+{
+	"appId": "com.realtrucksimulator.game",
+	"appName": "Real Truck Simulator 3D",
+	"webDir": "dist",
+	"server": {
+		"androidScheme": "https"
+	},
+	"android": {
+		"backgroundColor": "#0b0f17",
+		"allowMixedContent": false
+	}
+}
