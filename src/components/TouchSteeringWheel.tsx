@@ -1,18 +1,23 @@
 import React, { useRef, useState } from 'react';
+import { EffectiveOrientation } from '../game/types';
 
 interface TouchSteeringWheelProps {
   steerAngleNorm: number; // -1 (left) .. +1 (right)
   onSteerAxis: (axis: number | null) => void;
+  orientation?: EffectiveOrientation;
+  cssRotated?: boolean;
 }
 
 export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
   steerAngleNorm,
   onSteerAxis,
+  orientation = 'portrait',
+  cssRotated = false,
 }) => {
   const wheelRef = useRef<HTMLDivElement>(null);
   const pointerIdRef = useRef<number | null>(null);
   const lastAngleRef = useRef<number>(0);
-  const startXRef = useRef<number>(0);
+  const startCoordRef = useRef<number>(0);
   const startAxisRef = useRef<number>(0);
   const accumDegRef = useRef<number>(0);
   const hasMovedRef = useRef<boolean>(false);
@@ -42,12 +47,13 @@ export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
 
     const info = getPointerInfo(e.clientX, e.clientY);
     lastAngleRef.current = info.angle;
-    startXRef.current = e.clientX;
+    startCoordRef.current = cssRotated ? e.clientY : e.clientX;
     startAxisRef.current = steerAngleNorm;
     accumDegRef.current = steerAngleNorm * 180;
 
     // Immediate intuitive left/right response when tapping outer left or right rim of the wheel
-    const normX = info.dx / (info.radius || 70);
+    const localDx = cssRotated ? info.dy : info.dx;
+    const normX = localDx / (info.radius || 70);
     if (Math.abs(normX) > 0.32) {
       const tapAxis = Math.max(-1, Math.min(1, normX * 1.15));
       accumDegRef.current = tapAxis * 180;
@@ -61,14 +67,15 @@ export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
 
     const info = getPointerInfo(e.clientX, e.clientY);
     const distFromCenter = Math.hypot(info.dx, info.dy);
-    const moveDx = e.clientX - startXRef.current;
+    const currCoord = cssRotated ? e.clientY : e.clientX;
+    const moveDx = currCoord - startCoordRef.current;
 
     if (Math.abs(moveDx) > 4 || distFromCenter > 16) {
       hasMovedRef.current = true;
     }
 
     if (distFromCenter > info.radius * 0.24) {
-      // Realistic circular wheel rotation tracking around rim
+      // Realistic circular wheel rotation tracking around rim (angle-preserving under CSS rotation)
       let delta = info.angle - lastAngleRef.current;
       while (delta > Math.PI) delta -= Math.PI * 2;
       while (delta < -Math.PI) delta += Math.PI * 2;
@@ -131,7 +138,11 @@ export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
         aria-valuemin={-100}
         aria-valuemax={100}
         aria-valuenow={Math.round(steerAngleNorm * 100)}
-        className={`touch-control relative w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${
+        className={`touch-control relative ${
+          orientation === 'landscape'
+            ? 'w-[clamp(90px,min(18vw,27dvh),142px)] h-[clamp(90px,min(18vw,27dvh),142px)]'
+            : 'w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)]'
+        } rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${
           dragging ? 'scale-[1.02]' : ''
         } transition-transform duration-100`}
       >

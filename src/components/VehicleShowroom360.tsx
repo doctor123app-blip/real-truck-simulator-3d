@@ -22,6 +22,7 @@ interface VehicleShowroom360Props {
   engine: TruckSimEngine | null;
   state: ShowroomStateSnapshot;
   returnLabel: string;
+  cssRotatedLandscape?: boolean;
   onClose: () => void;
 }
 
@@ -38,6 +39,7 @@ export const VehicleShowroom360: React.FC<VehicleShowroom360Props> = ({
   engine,
   state,
   returnLabel,
+  cssRotatedLandscape = false,
   onClose,
 }) => {
   const gestureStageRef = useRef<HTMLDivElement>(null);
@@ -136,7 +138,9 @@ export const VehicleShowroom360: React.FC<VehicleShowroom360Props> = ({
     prev.y = e.clientY;
 
     if (activePointersRef.current.size === 1) {
-      engine.dragShowroom(dx, dy);
+      const rotDx = cssRotatedLandscape ? dy : dx;
+      const rotDy = cssRotatedLandscape ? -dx : dy;
+      engine.dragShowroom(rotDx, rotDy);
     } else if (activePointersRef.current.size >= 2) {
       const pts = Array.from(activePointersRef.current.values());
       const currDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);

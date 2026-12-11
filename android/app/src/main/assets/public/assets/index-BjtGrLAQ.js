@@ -11583,6 +11583,16 @@ var Camera$1 = createLucideIcon("camera", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var Check = createLucideIcon("check", [["path", {
+	d: "M20 6 9 17l-5-5",
+	key: "1gmf2c"
+}]]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var ChevronDown = createLucideIcon("chevron-down", [["path", {
 	d: "m6 9 6 6 6-6",
 	key: "qrunsl"
@@ -11999,6 +12009,30 @@ var Power = createLucideIcon("power", [["path", {
 * This source code is licensed under the ISC license.
 * See the LICENSE file in the root directory of this source tree.
 */
+var RefreshCw = createLucideIcon("refresh-cw", [
+	["path", {
+		d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8",
+		key: "v9h5vc"
+	}],
+	["path", {
+		d: "M21 3v5h-5",
+		key: "1q7to0"
+	}],
+	["path", {
+		d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16",
+		key: "3uifl3"
+	}],
+	["path", {
+		d: "M8 16H3v5",
+		key: "1cv678"
+	}]
+]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
 var Rotate3d = createLucideIcon("rotate-3d", [
 	["path", {
 		d: "M16.466 7.5C15.643 4.237 13.952 2 12 2 9.239 2 7 6.477 7 12s2.239 10 5 10c.342 0 .677-.069 1-.2",
@@ -12083,6 +12117,24 @@ var SlidersHorizontal = createLucideIcon("sliders-horizontal", [
 		key: "a7s4jb"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var Smartphone = createLucideIcon("smartphone", [["rect", {
+	width: "14",
+	height: "20",
+	x: "5",
+	y: "2",
+	rx: "2",
+	ry: "2",
+	key: "1yt0o3"
+}], ["path", {
+	d: "M12 18h.01",
+	key: "mhygvu"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12261,6 +12313,19 @@ var VolumeX = createLucideIcon("volume-x", [
 		key: "5ykzw1"
 	}]
 ]);
+/**
+* @license lucide-react v0.546.0 - ISC
+*
+* This source code is licensed under the ISC license.
+* See the LICENSE file in the root directory of this source tree.
+*/
+var X = createLucideIcon("x", [["path", {
+	d: "M18 6 6 18",
+	key: "1bl5f8"
+}], ["path", {
+	d: "m6 6 12 12",
+	key: "d8bk6v"
+}]]);
 /**
 * @license lucide-react v0.546.0 - ISC
 *
@@ -12624,7 +12689,7 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 })))();
-var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false }) => {
+var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false, orientation }) => {
 	const canvasRef = (0, import_react.useRef)(null);
 	const [zoomWide, setZoomWide] = (0, import_react.useState)(false);
 	(0, import_react.useEffect)(() => {
@@ -12788,7 +12853,8 @@ var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false }) => 
 		rearWidth: 164,
 		rearHeight: 92
 	};
-	const dockUnderLeftMirror = rearCamActive;
+	const isLandscape = orientation === "landscape";
+	const dockUnderLeftMirror = isLandscape || rearCamActive;
 	const topPos = dockUnderLeftMirror ? Math.round(hudMetrics.topOffset + (showMirrors ? hudMetrics.mirrorHeight + 8 : 0)) : Math.round(hudMetrics.topOffset);
 	const posStyle = dockUnderLeftMirror ? {
 		top: `${topPos}px`,
@@ -12808,7 +12874,7 @@ var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false }) => 
 			ref: canvasRef,
 			width: 156,
 			height: 138,
-			className: dockUnderLeftMirror ? "w-[86px] h-[68px] block" : "w-[126px] h-[84px] block"
+			className: isLandscape ? "w-[clamp(86px,13vw,122px)] h-[clamp(60px,17dvh,86px)] block" : dockUnderLeftMirror ? "w-[86px] h-[68px] block" : "w-[126px] h-[84px] block"
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 			className: "px-1.5 py-0.5 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1 text-[9px] font-mono-num",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
@@ -12821,12 +12887,107 @@ var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false }) => 
 		})]
 	});
 };
+// src/components/ScreenRotationModal.tsx
+var OPTIONS = [
+	{
+		id: "portrait",
+		title: "Portrait Mode",
+		ratio: "9:16",
+		description: "Full-screen vertical mobile layout with wheel on left & pedals on right"
+	},
+	{
+		id: "landscape",
+		title: "Landscape Mode",
+		ratio: "16:9",
+		description: "Full horizontal widescreen highway cockpit with wide road & mirror view"
+	},
+	{
+		id: "auto",
+		title: "Auto Rotate Mode",
+		ratio: "AUTO",
+		description: "Automatically adapts layout & 3D camera when you rotate your device"
+	}
+];
+var ScreenRotationModal = ({ orientationState, onSelectMode, onClose }) => {
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		onClick: onClose,
+		className: "pointer-events-auto absolute inset-0 z-40 bg-[#060a12]/80 backdrop-blur-[2px] flex items-center justify-center p-3",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			onClick: (e) => e.stopPropagation(),
+			className: "w-full max-w-sm max-h-[92%] overflow-y-auto bg-[#0e1525] border border-slate-700/90 rounded-2xl p-3.5 shadow-2xl",
+			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "flex items-center justify-between gap-2 pb-2 border-b border-slate-800",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-2 min-w-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+						className: "w-7 h-7 rounded-lg bg-amber-500/15 border border-amber-500/40 flex items-center justify-center shrink-0",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-4 h-4 text-amber-400" })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "min-w-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h3", {
+							className: "font-display text-sm sm:text-base font-bold text-white leading-tight truncate",
+							children: "Screen Rotation"
+						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+							className: "text-[10px] text-slate-400 truncate",
+							children: orientationState.statusNote
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+					type: "button",
+					onClick: onClose,
+					"aria-label": "Close Screen Rotation Panel",
+					className: "touch-control w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center shrink-0",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(X, { className: "w-4 h-4" })
+				})]
+			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+				className: "mt-2.5 space-y-2",
+				children: OPTIONS.map((opt) => {
+					const active = orientationState.mode === opt.id;
+					return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => {
+							onSelectMode(opt.id);
+							onClose();
+						},
+						className: `touch-control w-full text-left p-2.5 rounded-xl border transition-colors flex items-center gap-3 ${active ? "bg-amber-500/15 border-amber-400 text-white" : "bg-slate-900/90 border-slate-800 text-slate-200 hover:bg-slate-800/90 hover:border-slate-600"}`,
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: `w-9 h-9 rounded-lg flex items-center justify-center shrink-0 ${active ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300"}`,
+								children: opt.id === "portrait" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Smartphone, { className: "w-4 h-4" }) : opt.id === "landscape" ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Smartphone, { className: "w-4 h-4 -rotate-90" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-4 h-4" })
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "min-w-0 flex-1",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-center gap-1.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-display font-bold text-xs sm:text-sm leading-tight",
+										children: opt.title
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: `font-mono-num text-[10px] font-bold px-1.5 py-0.5 rounded ${active ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-amber-300"}`,
+										children: opt.ratio
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+									className: "text-[11px] text-slate-400 leading-snug mt-0.5",
+									children: opt.description
+								})]
+							}),
+							active && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "w-5 h-5 rounded-full bg-amber-500 text-slate-950 flex items-center justify-center shrink-0",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Check, { className: "w-3.5 h-3.5 stroke-[3]" })
+							})
+						]
+					}, opt.id);
+				})
+			})]
+		})
+	});
+};
 // src/components/TouchSteeringWheel.tsx
-var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
+var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis, orientation = "portrait", cssRotated = false }) => {
 	const wheelRef = (0, import_react.useRef)(null);
 	const pointerIdRef = (0, import_react.useRef)(null);
 	const lastAngleRef = (0, import_react.useRef)(0);
-	const startXRef = (0, import_react.useRef)(0);
+	const startCoordRef = (0, import_react.useRef)(0);
 	const startAxisRef = (0, import_react.useRef)(0);
 	const accumDegRef = (0, import_react.useRef)(0);
 	const hasMovedRef = (0, import_react.useRef)(false);
@@ -12858,10 +13019,10 @@ var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
 		hasMovedRef.current = false;
 		const info = getPointerInfo(e.clientX, e.clientY);
 		lastAngleRef.current = info.angle;
-		startXRef.current = e.clientX;
+		startCoordRef.current = cssRotated ? e.clientY : e.clientX;
 		startAxisRef.current = steerAngleNorm;
 		accumDegRef.current = steerAngleNorm * 180;
-		const normX = info.dx / (info.radius || 70);
+		const normX = (cssRotated ? info.dy : info.dx) / (info.radius || 70);
 		if (Math.abs(normX) > .32) {
 			const tapAxis = Math.max(-1, Math.min(1, normX * 1.15));
 			accumDegRef.current = tapAxis * 180;
@@ -12873,7 +13034,7 @@ var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
 		e.stopPropagation();
 		const info = getPointerInfo(e.clientX, e.clientY);
 		const distFromCenter = Math.hypot(info.dx, info.dy);
-		const moveDx = e.clientX - startXRef.current;
+		const moveDx = (cssRotated ? e.clientY : e.clientX) - startCoordRef.current;
 		if (Math.abs(moveDx) > 4 || distFromCenter > 16) hasMovedRef.current = true;
 		if (distFromCenter > info.radius * .24) {
 			let delta = info.angle - lastAngleRef.current;
@@ -12930,7 +13091,7 @@ var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
 			"aria-valuemin": -100,
 			"aria-valuemax": 100,
 			"aria-valuenow": Math.round(steerAngleNorm * 100),
-			className: `touch-control relative w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${dragging ? "scale-[1.02]" : ""} transition-transform duration-100`,
+			className: `touch-control relative ${orientation === "landscape" ? "w-[clamp(90px,min(18vw,27dvh),142px)] h-[clamp(90px,min(18vw,27dvh),142px)]" : "w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)]"} rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${dragging ? "scale-[1.02]" : ""} transition-transform duration-100`,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 				viewBox: "0 0 180 180",
 				className: "w-full h-full drop-shadow-2xl",
@@ -13096,12 +13257,14 @@ function formatCountdown(sec) {
 	const r = s % 60;
 	return `${m}:${String(r).padStart(2, "0")}`;
 }
-var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphicsQuality, showMirrors, onToggleMirrors, showRearCam, onToggleRearCam, onShiftUp, onShiftDown, onSetGear, onToggleTransmission, onEmergencyRefuel, muted, onToggleMute, paused, onTogglePause, onReturnToMenu, onRestartMission, hasNextCareerMission, onNextCareerMission, onOpenShowroom }) => {
+var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphicsQuality, orientationState, onSelectOrientation, showMirrors, onToggleMirrors, showRearCam, onToggleRearCam, onShiftUp, onShiftDown, onSetGear, onToggleTransmission, onEmergencyRefuel, muted, onToggleMute, paused, onTogglePause, onReturnToMenu, onRestartMission, hasNextCareerMission, onNextCareerMission, onOpenShowroom }) => {
 	const [showEnvPanel, setShowEnvPanel] = (0, import_react.useState)(false);
 	const [showCamPanel, setShowCamPanel] = (0, import_react.useState)(false);
+	const [showRotatePanel, setShowRotatePanel] = (0, import_react.useState)(false);
 	const [hudCollapsed, setHudCollapsed] = (0, import_react.useState)(false);
 	const [showMinimap, setShowMinimap] = (0, import_react.useState)(true);
 	const [isFullscreen, setIsFullscreen] = (0, import_react.useState)(false);
+	const isLandscape = orientationState.effective === "landscape";
 	const [gasHeld, setGasHeld] = (0, import_react.useState)(false);
 	const [brakeHeld, setBrakeHeld] = (0, import_react.useState)(false);
 	const [clutchHeld, setClutchHeld] = (0, import_react.useState)(false);
@@ -13164,8 +13327,11 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 			x: e.clientX,
 			y: e.clientY
 		});
-		if (camPointersRef.current.size === 1) engine.dragOrbit(dx, dy);
-		else if (camPointersRef.current.size >= 2) {
+		if (camPointersRef.current.size === 1) {
+			const rotDx = orientationState.cssRotatedLandscape ? dy : dx;
+			const rotDy = orientationState.cssRotatedLandscape ? -dx : dy;
+			engine.dragOrbit(rotDx, rotDy);
+		} else if (camPointersRef.current.size >= 2) {
 			const pts = Array.from(camPointersRef.current.values());
 			const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
 			if (camPinchDistRef.current && camPinchDistRef.current > 10 && dist > 10) engine.pinchGameplayZoom(dist / camPinchDistRef.current);
@@ -13219,6 +13385,13 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 	const rpmHigh = telemetry.rpm > 1950;
 	const leftIndOn = (telemetry.lights.leftIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
 	const rightIndOn = (telemetry.lights.rightIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
+	const camLabels = {
+		cockpit: "Cockpit",
+		chase: "Chase",
+		side: "Side",
+		orbit: "360°",
+		hood: "Hood"
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "absolute inset-0 w-full h-full overflow-hidden z-10 pointer-events-none flex flex-col justify-between pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
 		children: [
@@ -13235,7 +13408,183 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 				className: "absolute inset-0 z-20 pointer-events-none border-4 border-red-500/80",
 				style: { opacity: telemetry.collisionFlash * .75 }
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			isLandscape ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+				className: "relative z-10 pointer-events-auto w-full flex items-center justify-between gap-1.5 px-2 py-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-1.5 min-w-0 flex-1",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+						onClick: onReturnToMenu,
+						title: "Main Menu",
+						className: "touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
+						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(House, { className: "w-3.5 h-3.5" })
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "min-w-0 flex-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1.5 text-[11px] font-display font-semibold text-white truncate leading-tight",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate",
+									children: telemetry.zoneName
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "text-slate-500",
+									children: "·"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-mono-num text-[10px] text-slate-300 shrink-0",
+									children: formatTime(telemetry.timeOfDay)
+								})
+							]
+						}), telemetry.mission.active ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1.5 text-[10px] text-amber-300 truncate leading-tight",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "truncate font-medium",
+									children: telemetry.mission.checkpointHint
+								}),
+								telemetry.mission.distanceRemainingM > 0 && (telemetry.mission.stage === "delivering" || telemetry.mission.stage === "ready_to_unload" || telemetry.mission.stage === "returning" || gameMode === "parking") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-mono-num text-white shrink-0",
+									children: telemetry.mission.distanceRemainingM >= 1e3 ? `${(telemetry.mission.distanceRemainingM / 1e3).toFixed(1)}km` : `${Math.round(telemetry.mission.distanceRemainingM)}m`
+								}),
+								gameMode === "parking" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+									className: "font-mono-num text-emerald-400 shrink-0",
+									children: [telemetry.mission.parkingAlignment, "%"]
+								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+									className: "font-mono-num text-slate-300 shrink-0",
+									children: formatCountdown(telemetry.mission.timeRemainingSec)
+								})
+							]
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "text-[10px] text-slate-400 truncate leading-tight",
+							children: [
+								"Volvo FH16 500 · ",
+								telemetry.odometerKm.toFixed(1),
+								" km · Grade",
+								" ",
+								telemetry.slopePct >= 0 ? "+" : "",
+								telemetry.slopePct.toFixed(0),
+								"%"
+							]
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+							className: "px-1.5 h-7 rounded-md bg-slate-900 border border-slate-700/80 flex items-center text-[10px] font-mono-num font-bold text-amber-400 shrink-0",
+							children: ["₹", telemetry.playerCash.toLocaleString("en-IN")]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => engine?.toggleEngine(),
+							title: "Start / Stop Engine (I)",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${telemetry.engineOn ? "bg-emerald-600 text-white" : "bg-red-700 text-white hover:bg-red-600"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Power, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => engine?.cycleCamera(),
+							title: `Camera: ${camLabels[telemetry.cameraMode]} (V)`,
+							className: "touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera$1, { className: "w-3.5 h-3.5 text-amber-400" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => {
+								setShowCamPanel((v) => {
+									const next = !v;
+									if (next) {
+										setShowEnvPanel(false);
+										setShowRotatePanel(false);
+									}
+									return next;
+								});
+							},
+							title: "360° Camera Angles & Zoom",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${showCamPanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Rotate3d, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onToggleMirrors,
+							title: "Toggle Live Side Mirrors (M)",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${mirrorsActive ? "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onToggleRearCam,
+							title: "Toggle Live Rear Backup Camera (B)",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${rearCamActive ? isReverse ? "bg-amber-500 text-slate-950" : "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Video, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => setShowMinimap((m) => !m),
+							title: "Toggle GPS Minimap",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${showMinimap ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Map$1, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => engine?.cycleHeadlights(),
+							title: "Headlights Off / Low / High (L)",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${telemetry.lights.headlights === 2 ? "bg-blue-600 text-white" : telemetry.lights.headlights === 1 ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lightbulb, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+							onClick: () => {
+								setShowRotatePanel((v) => {
+									const next = !v;
+									if (next) {
+										setShowCamPanel(false);
+										setShowEnvPanel(false);
+									}
+									return next;
+								});
+							},
+							title: "Screen Rotation (Portrait / Landscape / Auto)",
+							className: `touch-control h-7 px-2 rounded-md flex items-center justify-center gap-1 text-[10px] font-display font-bold shrink-0 ${showRotatePanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-3 h-3" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "hidden sm:inline",
+								children: "Rotate"
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => {
+								setShowEnvPanel((v) => {
+									const next = !v;
+									if (next) {
+										setShowCamPanel(false);
+										setShowRotatePanel(false);
+									}
+									return next;
+								});
+							},
+							title: "Weather, Time, Wipers & Graphics",
+							className: `touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${showEnvPanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => engine?.resetTruckOnRoad(),
+							title: "Reset Truck to Road",
+							className: "touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: handleToggleFullscreen,
+							title: isFullscreen ? "Exit Full Screen" : "Full Screen",
+							className: "touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0",
+							children: isFullscreen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3.5 h-3.5 text-amber-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onToggleMute,
+							title: "Toggle Audio",
+							className: "touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0",
+							children: muted ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "w-3.5 h-3.5 text-red-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onTogglePause,
+							title: "Pause",
+							className: "touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0",
+							children: paused ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5 text-emerald-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-3.5 h-3.5" })
+						})
+					]
+				})]
+			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "relative z-10 pointer-events-auto w-full flex flex-col gap-1 px-2 pt-1.5 pb-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "flex items-center justify-between gap-1.5 min-w-0",
@@ -13319,31 +13668,28 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 						})
 					]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "grid grid-cols-9 gap-1 w-full",
+					className: "grid grid-cols-10 gap-1 w-full",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => engine?.toggleEngine(),
 							title: "Start / Stop Engine (I)",
-							className: `touch-control h-7 rounded-md flex items-center justify-center gap-0.5 text-[10px] font-bold ${telemetry.engineOn ? "bg-emerald-600 text-white" : "bg-red-700 text-white hover:bg-red-600"}`,
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${telemetry.engineOn ? "bg-emerald-600 text-white" : "bg-red-700 text-white hover:bg-red-600"}`,
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Power, { className: "w-3.5 h-3.5" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => engine?.cycleCamera(),
-							title: `Camera: ${{
-								cockpit: "Cockpit",
-								chase: "Chase",
-								side: "Side",
-								orbit: "360°",
-								hood: "Hood"
-							}[telemetry.cameraMode]} (V)`,
-							className: "touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-[9px] font-semibold text-slate-100 flex items-center justify-center gap-0.5 px-1",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera$1, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" })
+							title: `Camera: ${camLabels[telemetry.cameraMode]} (V)`,
+							className: "touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera$1, { className: "w-3.5 h-3.5 text-amber-400" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => {
 								setShowCamPanel((v) => {
 									const next = !v;
-									if (next) setShowEnvPanel(false);
+									if (next) {
+										setShowEnvPanel(false);
+										setShowRotatePanel(false);
+									}
 									return next;
 								});
 							},
@@ -13377,9 +13723,27 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => {
+								setShowRotatePanel((v) => {
+									const next = !v;
+									if (next) {
+										setShowCamPanel(false);
+										setShowEnvPanel(false);
+									}
+									return next;
+								});
+							},
+							title: "Screen Rotation (Portrait / Landscape / Auto)",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${showRotatePanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => {
 								setShowEnvPanel((v) => {
 									const next = !v;
-									if (next) setShowCamPanel(false);
+									if (next) {
+										setShowCamPanel(false);
+										setShowRotatePanel(false);
+									}
 									return next;
 								});
 							},
@@ -13408,7 +13772,8 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 				engine,
 				telemetry,
 				showMirrors: mirrorsActive,
-				rearCamActive
+				rearCamActive,
+				orientation: orientationState.effective
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 				className: "relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start pt-1 px-2 pointer-events-none overflow-hidden",
@@ -13423,9 +13788,9 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							children: "R MIRROR"
 						})]
 					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-[104px] shrink-0" }),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: isLandscape ? "h-1 shrink-0" : "h-[104px] shrink-0" }),
 					showCamPanel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto mt-1 w-full max-w-lg max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs",
+						className: "pointer-events-auto mt-1 w-full max-w-lg max-h-full overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-center justify-between mb-2",
@@ -13857,7 +14222,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 						})]
 					}),
 					showEnvPanel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto mt-1 w-full max-w-md max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs",
+						className: "pointer-events-auto mt-1 w-full max-w-md max-h-full overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "flex items-center justify-between mb-2.5",
@@ -13987,9 +14352,9 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "relative z-10 pointer-events-none w-full max-w-full flex flex-col gap-1.5 px-2 pb-2 pt-1 bg-gradient-to-t from-[#060a12]/90 via-[#060a12]/50 to-transparent shrink-0",
+				className: `relative z-10 pointer-events-none w-full max-w-full px-2 pb-1.5 pt-1 bg-gradient-to-t from-[#060a12]/90 via-[#060a12]/45 to-transparent shrink-0 ${isLandscape ? "flex items-end justify-between gap-2" : "flex flex-col gap-1.5"}`,
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pointer-events-auto grid grid-cols-12 gap-1.5 items-stretch w-full max-w-2xl mx-auto",
+					className: `pointer-events-auto grid grid-cols-12 gap-1.5 items-stretch ${isLandscape ? "order-2 flex-1 min-w-0 max-w-[430px] mx-auto" : "w-full max-w-2xl mx-auto"}`,
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "col-span-7 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl px-2 py-1.5 shadow-xl flex flex-col justify-between gap-1 overflow-hidden",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -14116,11 +14481,11 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									onClick: onShiftDown,
 									"aria-label": "Shift Gear Down",
 									title: "Downshift (Q)",
-									className: `touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "down" ? "bg-amber-500/20 border-amber-400 text-amber-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "w-4 h-4" })
+									className: `touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "down" ? "bg-amber-500/20 border-amber-400 text-amber-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "w-3.5 h-3.5" })
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex-1 min-w-0 h-8 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-0.5",
+									className: "flex-1 min-w-0 h-7 sm:h-8 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-0.5",
 									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 										className: "flex items-center gap-0.5 leading-none",
 										children: [
@@ -14146,12 +14511,12 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									onClick: onShiftUp,
 									"aria-label": "Shift Gear Up",
 									title: "Upshift (E)",
-									className: `touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "up" ? "bg-emerald-500/25 border-emerald-400 text-emerald-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-4 h-4" })
+									className: `touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "up" ? "bg-emerald-500/25 border-emerald-400 text-emerald-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-3.5 h-3.5" })
 								})
 							]
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "h-8 rounded-lg bg-slate-950/90 border border-slate-700 px-2 flex items-center justify-between",
+							className: "h-7 sm:h-8 rounded-lg bg-slate-950/90 border border-slate-700 px-2 flex items-center justify-between",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "text-[9px] font-medium text-slate-400",
 								children: telemetry.engineBrakeActive ? "VEB+" : "I-SHIFT"
@@ -14162,9 +14527,9 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 						})]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-end justify-between gap-2 w-full",
+					className: isLandscape ? "contents" : "flex items-end justify-between gap-2 w-full",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex flex-col items-start gap-1 shrink-0",
+						className: "pointer-events-auto order-1 flex flex-col items-start gap-1 shrink-0",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center gap-1",
 							children: [
@@ -14198,10 +14563,12 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							]
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)(TouchSteeringWheel, {
 							steerAngleNorm: telemetry.steerAngleNorm,
-							onSteerAxis: (axis) => engine?.setControlInput({ steerAxis: axis })
+							onSteerAxis: (axis) => engine?.setControlInput({ steerAxis: axis }),
+							orientation: orientationState.effective,
+							cssRotated: orientationState.cssRotatedLandscape
 						})]
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex items-end gap-1 sm:gap-1.5 shrink-0",
+						className: "pointer-events-auto order-3 flex items-end gap-1 sm:gap-1.5 shrink-0",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 								...makeHoldHandlers((p) => {
@@ -14210,7 +14577,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 								}),
 								"aria-label": "Clutch Pedal",
 								title: "Clutch Pedal (C)",
-								className: `touch-control w-[clamp(42px,12.5vw,66px)] h-[clamp(74px,12dvh,104px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 transition-transform shadow-xl ${clutchHeld || telemetry.clutch > .2 ? "bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-sky-900/80 text-sky-200"}`,
+								className: `touch-control ${isLandscape ? "w-[clamp(42px,6.5vw,60px)] h-[clamp(66px,20dvh,96px)]" : "w-[clamp(42px,12.5vw,66px)] h-[clamp(74px,12dvh,104px)]"} rounded-xl border-2 flex flex-col items-center justify-between py-1.5 transition-transform shadow-xl ${clutchHeld || telemetry.clutch > .2 ? "bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-sky-900/80 text-sky-200"}`,
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-[8px] font-display font-bold tracking-wider",
@@ -14236,7 +14603,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									engine?.setControlInput({ brake: p ? 1 : 0 });
 								}),
 								"aria-label": "Brake Pedal",
-								className: `touch-control w-[clamp(48px,14.5vw,74px)] h-[clamp(84px,13.5dvh,116px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${brakeHeld ? "bg-red-600 border-red-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-red-900/80 text-red-200"}`,
+								className: `touch-control ${isLandscape ? "w-[clamp(48px,7.5vw,68px)] h-[clamp(74px,23dvh,110px)]" : "w-[clamp(48px,14.5vw,74px)] h-[clamp(84px,13.5dvh,116px)]"} rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${brakeHeld ? "bg-red-600 border-red-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-red-900/80 text-red-200"}`,
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-[9px] font-display font-bold tracking-wider",
@@ -14262,7 +14629,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									engine?.setControlInput({ throttle: p ? 1 : 0 });
 								}),
 								"aria-label": "Accelerator Pedal",
-								className: `touch-control w-[clamp(52px,15.5vw,80px)] h-[clamp(94px,15.5dvh,130px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${gasHeld ? "bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200"}`,
+								className: `touch-control ${isLandscape ? "w-[clamp(52px,8.2vw,76px)] h-[clamp(84px,26dvh,124px)]" : "w-[clamp(52px,15.5vw,80px)] h-[clamp(94px,15.5dvh,130px)]"} rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${gasHeld ? "bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200"}`,
 								children: [
 									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 										className: "text-[10px] font-display font-bold tracking-wider",
@@ -14286,6 +14653,11 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 						]
 					})]
 				})]
+			}),
+			showRotatePanel && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ScreenRotationModal, {
+				orientationState,
+				onSelectMode: onSelectOrientation,
+				onClose: () => setShowRotatePanel(false)
 			}),
 			paused && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				className: "pointer-events-auto absolute inset-0 z-30 bg-[#0b0f17]/88 flex items-center justify-center p-3",
@@ -14490,8 +14862,10 @@ var TRUCK_PAINTS = [
 	}
 ];
 // src/components/MainMenu.tsx
-var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmission, graphicsQuality, onChangeGraphicsQuality, onSelectPaint, onBuyPaint, onOpenShowroom, onContinueSaved, onLaunch }) => {
+var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmission, graphicsQuality, onChangeGraphicsQuality, orientationState, onSelectOrientation, onSelectPaint, onBuyPaint, onOpenShowroom, onContinueSaved, onLaunch }) => {
 	const [selectedTab, setSelectedTab] = (0, import_react.useState)("career");
+	const [showRotatePanel, setShowRotatePanel] = (0, import_react.useState)(false);
+	const isLandscape = orientationState.effective === "landscape";
 	const [selectedContractId, setSelectedContractId] = (0, import_react.useState)(() => {
 		return (DELIVERY_CONTRACTS.find((c) => career.unlockedMissionIds.includes(c.id) && !career.completedMissionIds.includes(c.id)) ?? DELIVERY_CONTRACTS[0]).id;
 	});
@@ -14517,10 +14891,10 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 		});
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96",
+		className: `absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] ${isLandscape ? "bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/55 to-transparent" : "bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96"}`,
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex items-center justify-between gap-2 shrink-0 min-w-0 w-full max-w-2xl mx-auto",
+				className: `flex items-center justify-between gap-2 shrink-0 min-w-0 w-full ${isLandscape ? "" : "max-w-2xl mx-auto"}`,
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
@@ -14541,40 +14915,49 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[9px] text-slate-400",
-							children: "Rank"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "font-display font-semibold text-white",
-							children: career.rank
-						})] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[9px] text-slate-400",
-							children: "Balance"
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "font-mono-num font-bold text-amber-400",
-							children: ["₹", career.cash.toLocaleString("en-IN")]
-						})] }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700 hidden sm:block" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "hidden sm:block",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "flex items-center gap-1.5 shrink-0",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						type: "button",
+						onClick: () => setShowRotatePanel(true),
+						title: "Screen Rotation (Portrait / Landscape / Auto)",
+						className: "touch-control h-9 px-2.5 rounded-xl bg-[#0b0f17]/90 hover:bg-slate-800 border border-amber-500/45 text-amber-300 flex items-center gap-1.5 text-[11px] font-display font-bold shrink-0",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(RefreshCw, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Rotate" })]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 								className: "text-[9px] text-slate-400",
-								children: "Distance"
+								children: "Rank"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "font-display font-semibold text-white",
+								children: career.rank
+							})] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+								className: "text-[9px] text-slate-400",
+								children: "Balance"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "font-mono-num font-semibold text-slate-100",
-								children: [career.totalKm.toFixed(1), " km"]
-							})]
-						})
-					]
+								className: "font-mono-num font-bold text-amber-400",
+								children: ["₹", career.cash.toLocaleString("en-IN")]
+							})] }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700 hidden sm:block" }),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "hidden sm:block",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "text-[9px] text-slate-400",
+									children: "Distance"
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "font-mono-num font-semibold text-slate-100",
+									children: [career.totalKm.toFixed(1), " km"]
+								})]
+							})
+						]
+					})]
 				})]
 			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex-1 min-h-[110px] pointer-events-none" }),
+			!isLandscape && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex-1 min-h-[110px] pointer-events-none" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0",
+				className: isLandscape ? "flex-1 min-h-0 w-full max-w-lg flex flex-col justify-center overflow-hidden" : "w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					className: "grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl mb-1.5 shrink-0",
 					children: [
@@ -14970,6 +15353,11 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						})]
 					})]
 				})]
+			}),
+			showRotatePanel && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ScreenRotationModal, {
+				orientationState,
+				onSelectMode: onSelectOrientation,
+				onClose: () => setShowRotatePanel(false)
 			})
 		]
 	});
@@ -61108,7 +61496,7 @@ var CAMERA_PRESETS = [
 		label: "Interior"
 	}
 ];
-var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
+var VehicleShowroom360 = ({ engine, state, returnLabel, cssRotatedLandscape = false, onClose }) => {
 	const gestureStageRef = (0, import_react.useRef)(null);
 	const activePointersRef = (0, import_react.useRef)(/* @__PURE__ */ new Map());
 	const prevPinchDistRef = (0, import_react.useRef)(null);
@@ -61173,8 +61561,11 @@ var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
 		const dy = e.clientY - prev.y;
 		prev.x = e.clientX;
 		prev.y = e.clientY;
-		if (activePointersRef.current.size === 1) engine.dragShowroom(dx, dy);
-		else if (activePointersRef.current.size >= 2) {
+		if (activePointersRef.current.size === 1) {
+			const rotDx = cssRotatedLandscape ? dy : dx;
+			const rotDy = cssRotatedLandscape ? -dx : dy;
+			engine.dragShowroom(rotDx, rotDy);
+		} else if (activePointersRef.current.size >= 2) {
 			const pts = Array.from(activePointersRef.current.values());
 			const currDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
 			if (prevPinchDistRef.current && prevPinchDistRef.current > 10 && currDist > 10) {
@@ -61362,6 +61753,752 @@ var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
 		]
 	});
 };
+// node_modules/@capacitor/core/dist/index.js
+/*! Capacitor: https://capacitorjs.com/ - MIT License */
+var ExceptionCode;
+(function(ExceptionCode) {
+	/**
+	* API is not implemented.
+	*
+	* This usually means the API can't be used because it is not implemented for
+	* the current platform.
+	*/
+	ExceptionCode["Unimplemented"] = "UNIMPLEMENTED";
+	/**
+	* API is not available.
+	*
+	* This means the API can't be used right now because:
+	*   - it is currently missing a prerequisite, such as network connectivity
+	*   - it requires a particular platform or browser version
+	*/
+	ExceptionCode["Unavailable"] = "UNAVAILABLE";
+})(ExceptionCode || (ExceptionCode = {}));
+var CapacitorException = class extends Error {
+	constructor(message, code, data) {
+		super(message);
+		this.message = message;
+		this.code = code;
+		this.data = data;
+	}
+};
+var getPlatformId = (win) => {
+	var _a, _b;
+	if (win === null || win === void 0 ? void 0 : win.androidBridge) return "android";
+	else if ((_b = (_a = win === null || win === void 0 ? void 0 : win.webkit) === null || _a === void 0 ? void 0 : _a.messageHandlers) === null || _b === void 0 ? void 0 : _b.bridge) return "ios";
+	else return "web";
+};
+var createCapacitor = (win) => {
+	const capCustomPlatform = win.CapacitorCustomPlatform || null;
+	const cap = win.Capacitor || {};
+	const Plugins = cap.Plugins = cap.Plugins || {};
+	const getPlatform = () => {
+		return capCustomPlatform !== null ? capCustomPlatform.name : getPlatformId(win);
+	};
+	const isNativePlatform = () => getPlatform() !== "web";
+	const isPluginAvailable = (pluginName) => {
+		const plugin = registeredPlugins.get(pluginName);
+		if (plugin === null || plugin === void 0 ? void 0 : plugin.platforms.has(getPlatform())) return true;
+		if (getPluginHeader(pluginName)) return true;
+		return false;
+	};
+	const getPluginHeader = (pluginName) => {
+		var _a;
+		return (_a = cap.PluginHeaders) === null || _a === void 0 ? void 0 : _a.find((h) => h.name === pluginName);
+	};
+	const handleError = (err) => win.console.error(err);
+	const registeredPlugins = /* @__PURE__ */ new Map();
+	const registerPlugin = (pluginName, jsImplementations = {}) => {
+		const registeredPlugin = registeredPlugins.get(pluginName);
+		if (registeredPlugin) {
+			console.warn(`Capacitor plugin "${pluginName}" already registered. Cannot register plugins twice.`);
+			return registeredPlugin.proxy;
+		}
+		const platform = getPlatform();
+		const pluginHeader = getPluginHeader(pluginName);
+		let jsImplementation;
+		const loadPluginImplementation = async () => {
+			if (!jsImplementation && platform in jsImplementations) jsImplementation = typeof jsImplementations[platform] === "function" ? jsImplementation = await jsImplementations[platform]() : jsImplementation = jsImplementations[platform];
+			else if (capCustomPlatform !== null && !jsImplementation && "web" in jsImplementations) jsImplementation = typeof jsImplementations["web"] === "function" ? jsImplementation = await jsImplementations["web"]() : jsImplementation = jsImplementations["web"];
+			return jsImplementation;
+		};
+		const createPluginMethod = (impl, prop) => {
+			var _a, _b;
+			if (pluginHeader) {
+				const methodHeader = pluginHeader === null || pluginHeader === void 0 ? void 0 : pluginHeader.methods.find((m) => prop === m.name);
+				if (methodHeader) {
+					if (methodHeader.rtype === "promise") return (options) => cap.nativePromise(pluginName, prop.toString(), options);
+					else return (options, callback) => cap.nativeCallback(pluginName, prop.toString(), options, callback);
+				} else if (impl) return (_a = impl[prop]) === null || _a === void 0 ? void 0 : _a.bind(impl);
+			} else if (impl) return (_b = impl[prop]) === null || _b === void 0 ? void 0 : _b.bind(impl);
+			else throw new CapacitorException(`"${pluginName}" plugin is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+		};
+		const createPluginMethodWrapper = (prop) => {
+			let remove;
+			const wrapper = (...args) => {
+				const p = loadPluginImplementation().then((impl) => {
+					const fn = createPluginMethod(impl, prop);
+					if (fn) {
+						const p = fn(...args);
+						remove = p === null || p === void 0 ? void 0 : p.remove;
+						return p;
+					} else throw new CapacitorException(`"${pluginName}.${prop}()" is not implemented on ${platform}`, ExceptionCode.Unimplemented);
+				});
+				if (prop === "addListener") p.remove = async () => remove();
+				return p;
+			};
+			wrapper.toString = () => `${prop.toString()}() { [capacitor code] }`;
+			Object.defineProperty(wrapper, "name", {
+				value: prop,
+				writable: false,
+				configurable: false
+			});
+			return wrapper;
+		};
+		const addListener = createPluginMethodWrapper("addListener");
+		const removeListener = createPluginMethodWrapper("removeListener");
+		const addListenerNative = (eventName, callback) => {
+			const call = addListener({ eventName }, callback).then((callbackId) => callbackId);
+			const remove = async () => {
+				const callbackId = await call;
+				await removeListener({
+					eventName,
+					callbackId
+				});
+			};
+			const p = new Promise((resolve) => call.then(() => resolve({ remove })));
+			p.remove = async () => {
+				console.warn(`Using addListener() without 'await' is deprecated.`);
+				await remove();
+			};
+			return p;
+		};
+		const proxy = new Proxy({}, { get(_, prop) {
+			switch (prop) {
+				case "$$typeof": return;
+				case "toJSON": return () => ({});
+				case "addListener": return pluginHeader ? addListenerNative : addListener;
+				case "removeListener": return removeListener;
+				default: return createPluginMethodWrapper(prop);
+			}
+		} });
+		Plugins[pluginName] = proxy;
+		registeredPlugins.set(pluginName, {
+			name: pluginName,
+			proxy,
+			platforms: /* @__PURE__ */ new Set([...Object.keys(jsImplementations), ...pluginHeader ? [platform] : []])
+		});
+		return proxy;
+	};
+	if (!cap.convertFileSrc) cap.convertFileSrc = (filePath) => filePath;
+	cap.getPlatform = getPlatform;
+	cap.handleError = handleError;
+	cap.isNativePlatform = isNativePlatform;
+	cap.isPluginAvailable = isPluginAvailable;
+	cap.registerPlugin = registerPlugin;
+	cap.Exception = CapacitorException;
+	cap.DEBUG = !!cap.DEBUG;
+	cap.isLoggingEnabled = !!cap.isLoggingEnabled;
+	return cap;
+};
+var initCapacitorGlobal = (win) => win.Capacitor = createCapacitor(win);
+var Capacitor = /*#__PURE__*/ initCapacitorGlobal(typeof globalThis !== "undefined" ? globalThis : typeof self !== "undefined" ? self : typeof window !== "undefined" ? window : typeof global !== "undefined" ? global : {});
+var registerPlugin = Capacitor.registerPlugin;
+/**
+* Base class web plugins should extend.
+*/
+var WebPlugin = class {
+	constructor() {
+		this.listeners = {};
+		this.retainedEventArguments = {};
+		this.windowListeners = {};
+	}
+	addListener(eventName, listenerFunc) {
+		let firstListener = false;
+		if (!this.listeners[eventName]) {
+			this.listeners[eventName] = [];
+			firstListener = true;
+		}
+		this.listeners[eventName].push(listenerFunc);
+		const windowListener = this.windowListeners[eventName];
+		if (windowListener && !windowListener.registered) this.addWindowListener(windowListener);
+		if (firstListener) this.sendRetainedArgumentsForEvent(eventName);
+		const remove = async () => this.removeListener(eventName, listenerFunc);
+		return Promise.resolve({ remove });
+	}
+	async removeAllListeners() {
+		this.listeners = {};
+		for (const listener in this.windowListeners) this.removeWindowListener(this.windowListeners[listener]);
+		this.windowListeners = {};
+	}
+	notifyListeners(eventName, data, retainUntilConsumed) {
+		const listeners = this.listeners[eventName];
+		if (!listeners) {
+			if (retainUntilConsumed) {
+				let args = this.retainedEventArguments[eventName];
+				if (!args) args = [];
+				args.push(data);
+				this.retainedEventArguments[eventName] = args;
+			}
+			return;
+		}
+		listeners.forEach((listener) => listener(data));
+	}
+	hasListeners(eventName) {
+		var _a;
+		return !!((_a = this.listeners[eventName]) === null || _a === void 0 ? void 0 : _a.length);
+	}
+	registerWindowListener(windowEventName, pluginEventName) {
+		this.windowListeners[pluginEventName] = {
+			registered: false,
+			windowEventName,
+			pluginEventName,
+			handler: (event) => {
+				this.notifyListeners(pluginEventName, event);
+			}
+		};
+	}
+	unimplemented(msg = "not implemented") {
+		return new Capacitor.Exception(msg, ExceptionCode.Unimplemented);
+	}
+	unavailable(msg = "not available") {
+		return new Capacitor.Exception(msg, ExceptionCode.Unavailable);
+	}
+	async removeListener(eventName, listenerFunc) {
+		const listeners = this.listeners[eventName];
+		if (!listeners) return;
+		const index = listeners.indexOf(listenerFunc);
+		if (index !== -1) this.listeners[eventName].splice(index, 1);
+		if (!this.listeners[eventName].length) this.removeWindowListener(this.windowListeners[eventName]);
+	}
+	addWindowListener(handle) {
+		window.addEventListener(handle.windowEventName, handle.handler);
+		handle.registered = true;
+	}
+	removeWindowListener(handle) {
+		if (!handle) return;
+		window.removeEventListener(handle.windowEventName, handle.handler);
+		handle.registered = false;
+	}
+	sendRetainedArgumentsForEvent(eventName) {
+		const args = this.retainedEventArguments[eventName];
+		if (!args) return;
+		delete this.retainedEventArguments[eventName];
+		args.forEach((arg) => {
+			this.notifyListeners(eventName, arg);
+		});
+	}
+};
+/******** END WEB VIEW PLUGIN ********/
+/******** COOKIES PLUGIN ********/
+/**
+* Safely web encode a string value (inspired by js-cookie)
+* @param str The string value to encode
+*/
+var encode = (str) => encodeURIComponent(str).replace(/%(2[346B]|5E|60|7C)/g, decodeURIComponent).replace(/[()]/g, escape);
+/**
+* Safely web decode a string value (inspired by js-cookie)
+* @param str The string value to decode
+*/
+var decode = (str) => str.replace(/(%[\dA-F]{2})+/gi, decodeURIComponent);
+var CapacitorCookiesPluginWeb = class extends WebPlugin {
+	async getCookies() {
+		const cookies = document.cookie;
+		const cookieMap = {};
+		cookies.split(";").forEach((cookie) => {
+			if (cookie.length <= 0) return;
+			let [key, value] = cookie.replace(/=/, "CAP_COOKIE").split("CAP_COOKIE");
+			key = decode(key).trim();
+			value = decode(value).trim();
+			cookieMap[key] = value;
+		});
+		return cookieMap;
+	}
+	async setCookie(options) {
+		try {
+			const encodedKey = encode(options.key);
+			const encodedValue = encode(options.value);
+			const expires = options.expires ? `; expires=${options.expires.replace("expires=", "")}` : "";
+			const path = (options.path || "/").replace("path=", "");
+			const domain = options.url != null && options.url.length > 0 ? `domain=${options.url}` : "";
+			document.cookie = `${encodedKey}=${encodedValue || ""}${expires}; path=${path}; ${domain};`;
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async deleteCookie(options) {
+		try {
+			document.cookie = `${options.key}=; Max-Age=0`;
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async clearCookies() {
+		try {
+			const cookies = document.cookie.split(";") || [];
+			for (const cookie of cookies) document.cookie = cookie.replace(/^ +/, "").replace(/=.*/, `=;expires=${(/* @__PURE__ */ new Date()).toUTCString()};path=/`);
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+	async clearAllCookies() {
+		try {
+			await this.clearCookies();
+		} catch (error) {
+			return Promise.reject(error);
+		}
+	}
+};
+registerPlugin("CapacitorCookies", { web: () => new CapacitorCookiesPluginWeb() });
+/**
+* Read in a Blob value and return it as a base64 string
+* @param blob The blob value to convert to a base64 string
+*/
+var readBlobAsBase64 = async (blob) => new Promise((resolve, reject) => {
+	const reader = new FileReader();
+	reader.onload = () => {
+		const base64String = reader.result;
+		resolve(base64String.indexOf(",") >= 0 ? base64String.split(",")[1] : base64String);
+	};
+	reader.onerror = (error) => reject(error);
+	reader.readAsDataURL(blob);
+});
+/**
+* Normalize an HttpHeaders map by lowercasing all of the values
+* @param headers The HttpHeaders object to normalize
+*/
+var normalizeHttpHeaders = (headers = {}) => {
+	const originalKeys = Object.keys(headers);
+	return Object.keys(headers).map((k) => k.toLocaleLowerCase()).reduce((acc, key, index) => {
+		acc[key] = headers[originalKeys[index]];
+		return acc;
+	}, {});
+};
+/**
+* Builds a string of url parameters that
+* @param params A map of url parameters
+* @param shouldEncode true if you should encodeURIComponent() the values (true by default)
+*/
+var buildUrlParams = (params, shouldEncode = true) => {
+	if (!params) return null;
+	return Object.entries(params).reduce((accumulator, entry) => {
+		const [key, value] = entry;
+		let encodedValue;
+		let item;
+		if (Array.isArray(value)) {
+			item = "";
+			value.forEach((str) => {
+				encodedValue = shouldEncode ? encodeURIComponent(str) : str;
+				item += `${key}=${encodedValue}&`;
+			});
+			item.slice(0, -1);
+		} else {
+			encodedValue = shouldEncode ? encodeURIComponent(value) : value;
+			item = `${key}=${encodedValue}`;
+		}
+		return `${accumulator}&${item}`;
+	}, "").substr(1);
+};
+/**
+* Build the RequestInit object based on the options passed into the initial request
+* @param options The Http plugin options
+* @param extra Any extra RequestInit values
+*/
+var buildRequestInit = (options, extra = {}) => {
+	const output = Object.assign({
+		method: options.method || "GET",
+		headers: options.headers
+	}, extra);
+	const type = normalizeHttpHeaders(options.headers)["content-type"] || "";
+	if (typeof options.data === "string") output.body = options.data;
+	else if (type.includes("application/x-www-form-urlencoded")) {
+		const params = new URLSearchParams();
+		for (const [key, value] of Object.entries(options.data || {})) params.set(key, value);
+		output.body = params.toString();
+	} else if (type.includes("multipart/form-data") || options.data instanceof FormData) {
+		const form = new FormData();
+		if (options.data instanceof FormData) options.data.forEach((value, key) => {
+			form.append(key, value);
+		});
+		else for (const key of Object.keys(options.data)) form.append(key, options.data[key]);
+		output.body = form;
+		const headers = new Headers(output.headers);
+		headers.delete("content-type");
+		output.headers = headers;
+	} else if (type.includes("application/json") || typeof options.data === "object") output.body = JSON.stringify(options.data);
+	return output;
+};
+var CapacitorHttpPluginWeb = class extends WebPlugin {
+	/**
+	* Perform an Http request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async request(options) {
+		const requestInit = buildRequestInit(options, options.webFetchExtra);
+		const urlParams = buildUrlParams(options.params, options.shouldEncodeUrlParams);
+		const url = urlParams ? `${options.url}?${urlParams}` : options.url;
+		const response = await fetch(url, requestInit);
+		const contentType = response.headers.get("content-type") || "";
+		let { responseType = "text" } = response.ok ? options : {};
+		if (contentType.includes("application/json")) responseType = "json";
+		let data;
+		let blob;
+		switch (responseType) {
+			case "arraybuffer":
+			case "blob":
+				blob = await response.blob();
+				data = await readBlobAsBase64(blob);
+				break;
+			case "json":
+				data = await response.json();
+				break;
+			default: data = await response.text();
+		}
+		const headers = {};
+		response.headers.forEach((value, key) => {
+			headers[key] = value;
+		});
+		return {
+			data,
+			headers,
+			status: response.status,
+			url: response.url
+		};
+	}
+	/**
+	* Perform an Http GET request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async get(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "GET" }));
+	}
+	/**
+	* Perform an Http POST request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async post(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "POST" }));
+	}
+	/**
+	* Perform an Http PUT request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async put(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "PUT" }));
+	}
+	/**
+	* Perform an Http PATCH request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async patch(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "PATCH" }));
+	}
+	/**
+	* Perform an Http DELETE request given a set of options
+	* @param options Options to build the HTTP request
+	*/
+	async delete(options) {
+		return this.request(Object.assign(Object.assign({}, options), { method: "DELETE" }));
+	}
+};
+registerPlugin("CapacitorHttp", { web: () => new CapacitorHttpPluginWeb() });
+/******** END HTTP PLUGIN ********/
+/******** SYSTEM BARS PLUGIN ********/
+/**
+* Available status bar styles.
+*/
+var SystemBarsStyle;
+(function(SystemBarsStyle) {
+	/**
+	* Light system bar content on a dark background.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Dark"] = "DARK";
+	/**
+	* For dark system bar content on a light background.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Light"] = "LIGHT";
+	/**
+	* The style is based on the device appearance or the underlying content.
+	* If the device is using Dark mode, the system bars content will be light.
+	* If the device is using Light mode, the system bars content will be dark.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarsStyle["Default"] = "DEFAULT";
+})(SystemBarsStyle || (SystemBarsStyle = {}));
+/**
+* Available system bar types.
+*/
+var SystemBarType;
+(function(SystemBarType) {
+	/**
+	* The top status bar on both Android and iOS.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarType["StatusBar"] = "StatusBar";
+	/**
+	* The navigation bar (or gesture bar on iOS) on both Android and iOS.
+	*
+	* @since 8.0.0
+	*/
+	SystemBarType["NavigationBar"] = "NavigationBar";
+})(SystemBarType || (SystemBarType = {}));
+var SystemBarsPluginWeb = class extends WebPlugin {
+	async setStyle() {
+		this.unavailable("not available for web");
+	}
+	async setAnimation() {
+		this.unavailable("not available for web");
+	}
+	async show() {
+		this.unavailable("not available for web");
+	}
+	async hide() {
+		this.unavailable("not available for web");
+	}
+};
+registerPlugin("SystemBars", { web: () => new SystemBarsPluginWeb() });
+// \0vite/preload-helper.js
+var scriptRel = "modulepreload";
+var assetsURL = function(dep) {
+	return "/" + dep;
+};
+var seen = {};
+var failedCssLinks = {};
+var isCssPreloadUrl = function isCssPreloadUrl(url) {
+	return url.pathname.endsWith(".css");
+};
+var preloadOnce = function preloadOnce(seen, href, preload) {
+	if (href in seen) return seen[href];
+	const promise = preload();
+	if (!promise) {
+		seen[href] = void 0;
+		return;
+	}
+	const preloadPromise = promise.then(() => {
+		seen[href] = void 0;
+	}, (err) => {
+		delete seen[href];
+		throw err;
+	});
+	seen[href] = preloadPromise;
+	return preloadPromise;
+};
+var __vitePreload = function preload(baseModule, deps, importerUrl) {
+	let promise = Promise.resolve();
+	if (deps && deps.length > 0) {
+		let preloadedHrefs;
+		const cspNonceMeta = document.querySelector("meta[property=csp-nonce]");
+		const cspNonce = cspNonceMeta?.nonce || cspNonceMeta?.getAttribute("nonce");
+		function allSettled(promises) {
+			return Promise.all(promises.map((p) => Promise.resolve(p).then((value) => ({
+				status: "fulfilled",
+				value
+			}), (reason) => ({
+				status: "rejected",
+				reason
+			}))));
+		}
+		function importMetaResolve(specifier) {
+			if (import.meta.resolve) return new URL(import.meta.resolve(specifier));
+			return new URL(
+				specifier,
+				/** #__KEEP__ */
+				import.meta.url
+			);
+		}
+		promise = allSettled(deps.map((depString) => {
+			depString = assetsURL(depString, importerUrl);
+			const dep = importMetaResolve(depString);
+			const isCss = isCssPreloadUrl(dep);
+			return preloadOnce(seen, dep.href, () => {
+				if (preloadedHrefs === void 0) {
+					preloadedHrefs = {
+						all: /* @__PURE__ */ new Set(),
+						styles: /* @__PURE__ */ new Set()
+					};
+					const links = document.getElementsByTagName("link");
+					for (let i = links.length - 1; i >= 0; i--) {
+						const link = links[i];
+						preloadedHrefs.all.add(link.href);
+						if (link.rel === "stylesheet") preloadedHrefs.styles.add(link.href);
+					}
+				}
+				const preloadedHrefSet = isCss ? preloadedHrefs.styles : preloadedHrefs.all;
+				const failedCssLink = isCss ? failedCssLinks[dep.href] : void 0;
+				if (!failedCssLink && preloadedHrefSet.has(dep.href)) return;
+				const link = document.createElement("link");
+				link.rel = isCss ? "stylesheet" : scriptRel;
+				if (!isCss) link.as = "script";
+				link.crossOrigin = "";
+				link.href = dep.href;
+				if (cspNonce) link.setAttribute("nonce", cspNonce);
+				if (failedCssLink) delete failedCssLinks[dep.href];
+				if (failedCssLink?.isConnected) failedCssLink.replaceWith(link);
+				else document.head.appendChild(link);
+				if (isCss) return new Promise((res, rej) => {
+					const handleSettle = (e) => {
+						link.removeEventListener("load", handleSettle);
+						link.removeEventListener("error", handleSettle);
+						if (e.type === "error") {
+							failedCssLinks[dep.href] = link;
+							rej(/* @__PURE__ */ new Error(`Unable to preload CSS for ${dep}`));
+						} else res(e);
+					};
+					link.addEventListener("load", handleSettle);
+					link.addEventListener("error", handleSettle);
+				});
+			});
+		}).filter((p) => p !== void 0));
+	}
+	function handlePreloadError(err) {
+		const e = new Event("vite:preloadError", { cancelable: true });
+		e.payload = err;
+		window.dispatchEvent(e);
+		if (!e.defaultPrevented) throw err;
+	}
+	return promise.then((res) => {
+		for (const item of res || []) {
+			if (item.status !== "rejected") continue;
+			handlePreloadError(item.reason);
+		}
+		return baseModule().catch(handlePreloadError);
+	});
+};
+// node_modules/@capacitor/screen-orientation/dist/esm/index.js
+var ScreenOrientation = registerPlugin("ScreenOrientation", { web: () => __vitePreload(() => import("./web-5OTsDYYy.js").then((m) => new m.ScreenOrientationWeb()), []) });
+// src/game/screenOrientation.ts
+var ORIENTATION_STORAGE_KEY = "rts3d_screen_orientation";
+function loadSavedOrientationMode() {
+	try {
+		const raw = window.localStorage.getItem(ORIENTATION_STORAGE_KEY);
+		if (raw === "portrait" || raw === "landscape" || raw === "auto") return raw;
+	} catch {}
+	return "auto";
+}
+function saveOrientationMode(mode) {
+	try {
+		window.localStorage.setItem(ORIENTATION_STORAGE_KEY, mode);
+	} catch {}
+}
+function detectPhysicalOrientation() {
+	const vv = window.visualViewport;
+	const w = vv?.width || window.innerWidth || document.documentElement.clientWidth || 1;
+	const h = vv?.height || window.innerHeight || document.documentElement.clientHeight || 1;
+	if (w !== h) return h > w ? "portrait" : "landscape";
+	const type = window.screen?.orientation?.type ?? "";
+	if (type.startsWith("portrait")) return "portrait";
+	if (type.startsWith("landscape")) return "landscape";
+	return "portrait";
+}
+/**
+* Attempts to apply the requested orientation using:
+* 1. Capacitor @capacitor/screen-orientation plugin (Android / iOS native)
+* 2. Web Screen Orientation API (supported mobile browsers)
+* Returns whether hardware orientation locking succeeded.
+*/
+async function applyHardwareOrientation(mode) {
+	if (Capacitor.isNativePlatform()) try {
+		if (mode === "portrait") {
+			await ScreenOrientation.lock({ orientation: "portrait" });
+			return true;
+		}
+		if (mode === "landscape") {
+			await ScreenOrientation.lock({ orientation: "landscape" });
+			return true;
+		}
+		await ScreenOrientation.unlock();
+		return true;
+	} catch {}
+	const webOri = window.screen?.orientation;
+	if (webOri) try {
+		if (mode === "auto") {
+			if (typeof webOri.unlock === "function") webOri.unlock();
+			return true;
+		}
+		if (typeof webOri.lock === "function") {
+			await webOri.lock(mode);
+			return true;
+		}
+	} catch {}
+	try {
+		if (mode === "auto") {
+			await ScreenOrientation.unlock();
+			return true;
+		}
+	} catch {}
+	return false;
+}
+/**
+* Computes the complete layout state for the requested mode + current physical screen.
+*/
+function computeOrientationState(mode, hardwareLocked) {
+	const physical = detectPhysicalOrientation();
+	if (mode === "auto") return {
+		mode,
+		effective: physical,
+		physical,
+		hardwareLocked: true,
+		cssRotatedLandscape: false,
+		cssPortraitFallback: false,
+		statusNote: physical === "portrait" ? "Auto Rotate · Following device (Portrait)" : "Auto Rotate · Following device (Landscape)"
+	};
+	if (mode === "portrait") {
+		const needsPortraitFrame = physical === "landscape" && !hardwareLocked;
+		return {
+			mode,
+			effective: "portrait",
+			physical,
+			hardwareLocked,
+			cssRotatedLandscape: false,
+			cssPortraitFallback: needsPortraitFrame,
+			statusNote: hardwareLocked ? "Portrait (9:16) · Device screen locked" : needsPortraitFrame ? "Portrait (9:16) · Adaptive 9:16 mobile view" : "Portrait (9:16) · Full screen active"
+		};
+	}
+	const needsRotatedFallback = physical === "portrait" && !hardwareLocked;
+	return {
+		mode,
+		effective: "landscape",
+		physical,
+		hardwareLocked,
+		cssRotatedLandscape: needsRotatedFallback,
+		cssPortraitFallback: false,
+		statusNote: hardwareLocked ? "Landscape (16:9) · Device screen locked" : needsRotatedFallback ? "Landscape (16:9) · Full-screen rotated fallback" : "Landscape (16:9) · Full horizontal screen active"
+	};
+}
+/**
+* Subscribes to native Capacitor ScreenOrientation changes AND browser resize/orientation events.
+*/
+function subscribeOrientationChanges(onChange) {
+	let capHandle = null;
+	let disposed = false;
+	const handler = () => {
+		if (!disposed) onChange();
+	};
+	window.addEventListener("resize", handler);
+	window.addEventListener("orientationchange", handler);
+	window.visualViewport?.addEventListener("resize", handler);
+	window.screen?.orientation?.addEventListener?.("change", handler);
+	if (Capacitor.isNativePlatform()) ScreenOrientation.addListener("screenOrientationChange", handler).then((h) => {
+		if (disposed) h.remove();
+		else capHandle = h;
+	}).catch(() => {});
+	return () => {
+		disposed = true;
+		window.removeEventListener("resize", handler);
+		window.removeEventListener("orientationchange", handler);
+		window.visualViewport?.removeEventListener("resize", handler);
+		window.screen?.orientation?.removeEventListener?.("change", handler);
+		if (capHandle) {
+			capHandle.remove();
+			capHandle = null;
+		}
+	};
+}
 // node_modules/three/examples/jsm/environments/RoomEnvironment.js
 /**
 * This class represents a scene with a basic room setup that can be used as
@@ -69759,9 +70896,8 @@ var TruckSimEngine = class TruckSimEngine {
 		this._beaconTarget = new Vector3();
 		this.handleResize = () => {
 			if (this.disposed) return;
-			const rect = this.container.getBoundingClientRect();
-			const w = Math.max(1, Math.round(rect.width) || this.container.clientWidth || window.innerWidth);
-			const h = Math.max(1, Math.round(rect.height) || this.container.clientHeight || window.innerHeight);
+			const w = Math.max(1, Math.round(this.container.clientWidth) || Math.round(this.container.getBoundingClientRect().width) || window.innerWidth);
+			const h = Math.max(1, Math.round(this.container.clientHeight) || Math.round(this.container.getBoundingClientRect().height) || window.innerHeight);
 			this.viewportW = w;
 			this.viewportH = h;
 			this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
@@ -69865,9 +71001,8 @@ var TruckSimEngine = class TruckSimEngine {
 		this.renderer.shadowMap.enabled = !this.isSoftwareGl;
 		this.renderer.shadowMap.type = 2;
 		this.renderer.autoClear = false;
-		const initRect = container.getBoundingClientRect();
-		const initW = Math.max(1, Math.round(initRect.width) || container.clientWidth || window.innerWidth);
-		const initH = Math.max(1, Math.round(initRect.height) || container.clientHeight || window.innerHeight);
+		const initW = Math.max(1, Math.round(container.clientWidth) || Math.round(container.getBoundingClientRect().width) || window.innerWidth);
+		const initH = Math.max(1, Math.round(container.clientHeight) || Math.round(container.getBoundingClientRect().height) || window.innerHeight);
 		this.viewportW = initW;
 		this.viewportH = initH;
 		this.renderer.setSize(initW, initH, false);
@@ -70006,6 +71141,9 @@ var TruckSimEngine = class TruckSimEngine {
 	getHudLayoutMetrics() {
 		return { ...this.hudLayoutMetrics };
 	}
+	forceResize() {
+		this.handleResize();
+	}
 	getPortraitFactor() {
 		return MathUtils.clamp((1 - this.camera.aspect) / .45, 0, 1);
 	}
@@ -70056,7 +71194,7 @@ var TruckSimEngine = class TruckSimEngine {
 		const mh = Math.min(mwByWidth * aspectRatio, maxMhByHeight);
 		const mw = Math.max(54, mh / aspectRatio);
 		const padX = Math.max(8, Math.min(14, w * .012));
-		const topOffset = Math.max(40, Math.min(56, h * .11));
+		const topOffset = Math.max(48, Math.min(56, h * .12));
 		const cy = h - topOffset - mh * .5;
 		const leftX = padX + mw * .5;
 		const rightX = w - padX - mw * .5;
@@ -71704,14 +72842,51 @@ function App() {
 	const [savedSession, setSavedSession] = (0, import_react.useState)(() => loadSavedDriveSession());
 	const [preferredTransmission, setPreferredTransmission] = (0, import_react.useState)(() => loadTransmissionMode());
 	const [graphicsQuality, setGraphicsQuality] = (0, import_react.useState)(() => loadGraphicsQuality());
+	const [orientationMode, setOrientationMode] = (0, import_react.useState)(() => loadSavedOrientationMode());
+	const [hardwareOrientationLocked, setHardwareOrientationLocked] = (0, import_react.useState)(false);
+	const [orientationState, setOrientationState] = (0, import_react.useState)(() => computeOrientationState(loadSavedOrientationMode(), false));
 	const inGameRef = (0, import_react.useRef)(false);
 	const pausedRef = (0, import_react.useRef)(false);
+	const orientationModeRef = (0, import_react.useRef)(orientationMode);
+	const hardwareLockedRef = (0, import_react.useRef)(hardwareOrientationLocked);
 	(0, import_react.useEffect)(() => {
 		inGameRef.current = inGame;
 	}, [inGame]);
 	(0, import_react.useEffect)(() => {
 		pausedRef.current = paused;
 	}, [paused]);
+	(0, import_react.useEffect)(() => {
+		orientationModeRef.current = orientationMode;
+	}, [orientationMode]);
+	(0, import_react.useEffect)(() => {
+		hardwareLockedRef.current = hardwareOrientationLocked;
+	}, [hardwareOrientationLocked]);
+	(0, import_react.useEffect)(() => {
+		let active = true;
+		const syncOrientation = (mode, locked) => {
+			if (!active) return;
+			setOrientationState(computeOrientationState(mode, locked));
+			requestAnimationFrame(() => engineRef.current?.forceResize());
+			window.setTimeout(() => engineRef.current?.forceResize(), 140);
+		};
+		applyHardwareOrientation(orientationMode).then((locked) => {
+			if (!active) return;
+			hardwareLockedRef.current = locked;
+			setHardwareOrientationLocked(locked);
+			syncOrientation(orientationMode, locked);
+		});
+		const unsubscribe = subscribeOrientationChanges(() => {
+			syncOrientation(orientationModeRef.current, hardwareLockedRef.current);
+		});
+		return () => {
+			active = false;
+			unsubscribe();
+		};
+	}, [orientationMode]);
+	const handleSelectOrientation = (0, import_react.useCallback)((mode) => {
+		saveOrientationMode(mode);
+		setOrientationMode(mode);
+	}, []);
 	(0, import_react.useEffect)(() => {
 		engineRef.current?.setPlayerCash(career.cash);
 	}, [career.cash]);
@@ -72020,10 +73195,11 @@ function App() {
 		});
 	}, []);
 	const hasNextCareerMission = Boolean(telemetry.mission.contractId && DELIVERY_CONTRACTS.some((c) => c.requiredPreviousId === telemetry.mission.contractId));
+	const stageClass = orientationState.cssRotatedLandscape ? "stage-landscape-rotated" : orientationState.cssPortraitFallback ? "stage-portrait-fallback ring-1 ring-slate-800/80" : "stage-fullscreen";
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-		className: "fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]",
+		className: "fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#05080f] flex items-center justify-center",
 		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "portrait-stage",
+			className: stageClass,
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 					ref: canvasMountRef,
@@ -72054,6 +73230,7 @@ function App() {
 					engine: engineRef.current,
 					state: showroomState,
 					returnLabel: inGame ? "Back to Game" : "Main Menu",
+					cssRotatedLandscape: orientationState.cssRotatedLandscape,
 					onClose: handleCloseShowroom
 				}) : !inGame ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MainMenu, {
 					career,
@@ -72062,6 +73239,8 @@ function App() {
 					onChangeTransmission: handleChangeTransmission,
 					graphicsQuality,
 					onChangeGraphicsQuality: handleChangeGraphicsQuality,
+					orientationState,
+					onSelectOrientation: handleSelectOrientation,
 					onSelectPaint: handleSelectPaint,
 					onBuyPaint: handleBuyPaint,
 					onOpenShowroom: handleOpenShowroom,
@@ -72073,6 +73252,8 @@ function App() {
 					gameMode,
 					graphicsQuality,
 					onChangeGraphicsQuality: handleChangeGraphicsQuality,
+					orientationState,
+					onSelectOrientation: handleSelectOrientation,
 					showMirrors,
 					onToggleMirrors: handleToggleMirrors,
 					showRearCam,
@@ -72098,3 +73279,4 @@ function App() {
 }
 // src/main.tsx
 (0, import_client.createRoot)(document.getElementById("root")).render(/* @__PURE__ */ (0, import_jsx_runtime.jsx)(App, {}));
+export { WebPlugin as t };

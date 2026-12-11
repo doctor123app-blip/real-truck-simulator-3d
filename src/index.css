@@ -58,13 +58,40 @@
   display: none;
 }
 
-.portrait-stage {
+.stage-fullscreen {
   position: relative;
   width: 100vw;
   height: 100vh;
   height: 100dvh;
   max-width: 100vw;
   max-height: 100dvh;
+  overflow: hidden;
+  background-color: #0b0f17;
+}
+
+.stage-portrait-fallback {
+  position: relative;
+  width: min(100vw, calc(100dvh * 9 / 16));
+  height: 100vh;
+  height: 100dvh;
+  max-width: 100vw;
+  max-height: 100dvh;
+  overflow: hidden;
+  background-color: #0b0f17;
+  box-shadow: 0 0 60px rgba(0, 0, 0, 0.85);
+}
+
+.stage-landscape-rotated {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  width: 100vh;
+  width: 100dvh;
+  height: 100vw;
+  max-width: 100dvh;
+  max-height: 100vw;
+  transform: translate(-50%, -50%) rotate(90deg);
+  transform-origin: center center;
   overflow: hidden;
   background-color: #0b0f17;
 }

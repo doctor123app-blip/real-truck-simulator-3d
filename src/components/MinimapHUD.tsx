@@ -1,12 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { TruckSimEngine } from '../game/TruckSimEngine';
-import { TruckTelemetry } from '../game/types';
+import { EffectiveOrientation, TruckTelemetry } from '../game/types';
 
 interface MinimapHUDProps {
   engine: TruckSimEngine | null;
   telemetry: TruckTelemetry;
   showMirrors: boolean;
   rearCamActive?: boolean;
+  orientation: EffectiveOrientation;
 }
 
 export const MinimapHUD: React.FC<MinimapHUDProps> = ({
@@ -14,6 +15,7 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({
   telemetry,
   showMirrors,
   rearCamActive = false,
+  orientation,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [zoomWide, setZoomWide] = useState(false);
@@ -221,8 +223,10 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({
     rearHeight: 92,
   };
 
-  // In 9:16 portrait: center GPS cleanly between L & R mirrors; when Rear Backup Camera occupies center, dock GPS neatly under Left Mirror
-  const dockUnderLeftMirror = rearCamActive;
+  // Portrait: center GPS cleanly between L & R mirrors (or dock under Left Mirror when Rear Cam occupies center).
+  // Landscape: always dock neatly under Left Mirror so the wide center highway stays completely unobstructed.
+  const isLandscape = orientation === 'landscape';
+  const dockUnderLeftMirror = isLandscape || rearCamActive;
   const topPos = dockUnderLeftMirror
     ? Math.round(hudMetrics.topOffset + (showMirrors ? hudMetrics.mirrorHeight + 8 : 0))
     : Math.round(hudMetrics.topOffset);
@@ -238,6 +242,12 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({
         transform: 'translateX(-50%)',
       };
 
+  const canvasClass = isLandscape
+    ? 'w-[clamp(86px,13vw,122px)] h-[clamp(60px,17dvh,86px)] block'
+    : dockUnderLeftMirror
+    ? 'w-[86px] h-[68px] block'
+    : 'w-[126px] h-[84px] block';
+
   return (
     <button
       type="button"
@@ -246,16 +256,7 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({
       style={posStyle}
       className="pointer-events-auto touch-control absolute z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all"
     >
-      <canvas
-        ref={canvasRef}
-        width={156}
-        height={138}
-        className={
-          dockUnderLeftMirror
-            ? 'w-[86px] h-[68px] block'
-            : 'w-[126px] h-[84px] block'
-        }
-      />
+      <canvas ref={canvasRef} width={156} height={138} className={canvasClass} />
       <div className="px-1.5 py-0.5 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1 text-[9px] font-mono-num">
         <span className="text-emerald-400 font-bold">
           FUEL {pumpDist < 999 ? `${pumpDist}m` : `${(pumpDist / 1000).toFixed(1)}k`}

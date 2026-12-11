@@ -12,6 +12,14 @@ import {
   saveCareerProgress,
   saveDriveSession,
 } from './game/modes';
+import {
+  applyHardwareOrientation,
+  computeOrientationState,
+  loadSavedOrientationMode,
+  OrientationStateSnapshot,
+  saveOrientationMode,
+  subscribeOrientationChanges,
+} from './game/screenOrientation';
 import { TruckSimEngine } from './game/TruckSimEngine';
 import {
   CareerProgress,
@@ -19,6 +27,7 @@ import {
   GameMode,
   GraphicsQuality,
   SavedDriveSession,
+  ScreenOrientationMode,
   TransmissionMode,
   TruckColorId,
   TruckTelemetry,
@@ -165,15 +174,63 @@ export default function App() {
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
     loadGraphicsQuality()
   );
+  const [orientationMode, setOrientationMode] = useState<ScreenOrientationMode>(() =>
+    loadSavedOrientationMode()
+  );
+  const [hardwareOrientationLocked, setHardwareOrientationLocked] = useState<boolean>(false);
+  const [orientationState, setOrientationState] = useState<OrientationStateSnapshot>(() =>
+    computeOrientationState(loadSavedOrientationMode(), false)
+  );
 
   const inGameRef = useRef(false);
   const pausedRef = useRef(false);
+  const orientationModeRef = useRef<ScreenOrientationMode>(orientationMode);
+  const hardwareLockedRef = useRef<boolean>(hardwareOrientationLocked);
   useEffect(() => {
     inGameRef.current = inGame;
   }, [inGame]);
   useEffect(() => {
     pausedRef.current = paused;
   }, [paused]);
+  useEffect(() => {
+    orientationModeRef.current = orientationMode;
+  }, [orientationMode]);
+  useEffect(() => {
+    hardwareLockedRef.current = hardwareOrientationLocked;
+  }, [hardwareOrientationLocked]);
+
+  // Real Screen Rotation System: applies Capacitor ScreenOrientation / Web Orientation API + live device change listener
+  useEffect(() => {
+    let active = true;
+
+    const syncOrientation = (mode: ScreenOrientationMode, locked: boolean) => {
+      if (!active) return;
+      setOrientationState(computeOrientationState(mode, locked));
+      requestAnimationFrame(() => engineRef.current?.forceResize());
+      window.setTimeout(() => engineRef.current?.forceResize(), 140);
+    };
+
+    void applyHardwareOrientation(orientationMode).then((locked) => {
+      if (!active) return;
+      hardwareLockedRef.current = locked;
+      setHardwareOrientationLocked(locked);
+      syncOrientation(orientationMode, locked);
+    });
+
+    const unsubscribe = subscribeOrientationChanges(() => {
+      syncOrientation(orientationModeRef.current, hardwareLockedRef.current);
+    });
+
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [orientationMode]);
+
+  const handleSelectOrientation = useCallback((mode: ScreenOrientationMode) => {
+    saveOrientationMode(mode);
+    setOrientationMode(mode);
+  }, []);
 
   // Keep engine wallet cash synced with React CareerProgress for real-money IndianOil refueling
   useEffect(() => {
@@ -546,10 +603,16 @@ export default function App() {
       DELIVERY_CONTRACTS.some((c) => c.requiredPreviousId === telemetry.mission.contractId)
   );
 
+  const stageClass = orientationState.cssRotatedLandscape
+    ? 'stage-landscape-rotated'
+    : orientationState.cssPortraitFallback
+    ? 'stage-portrait-fallback ring-1 ring-slate-800/80'
+    : 'stage-fullscreen';
+
   return (
-    <div className="fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]">
-      {/* Full-Screen Responsive Mobile & Tablet Portrait Stage (100vw x 100dvh) */}
-      <div className="portrait-stage">
+    <div className="fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#05080f] flex items-center justify-center">
+      {/* Adaptive Orientation Stage: Native Full-Screen Portrait / Landscape / Auto Rotate + Seamless Fallbacks */}
+      <div className={stageClass}>
         {/* Dedicated Isolated Full-Screen WebGL Canvas Container */}
         <div
           ref={canvasMountRef}
@@ -580,6 +643,7 @@ export default function App() {
           engine={engineRef.current}
           state={showroomState}
           returnLabel={inGame ? 'Back to Game' : 'Main Menu'}
+          cssRotatedLandscape={orientationState.cssRotatedLandscape}
           onClose={handleCloseShowroom}
         />
       ) : !inGame ? (
@@ -590,6 +654,8 @@ export default function App() {
           onChangeTransmission={handleChangeTransmission}
           graphicsQuality={graphicsQuality}
           onChangeGraphicsQuality={handleChangeGraphicsQuality}
+          orientationState={orientationState}
+          onSelectOrientation={handleSelectOrientation}
           onSelectPaint={handleSelectPaint}
           onBuyPaint={handleBuyPaint}
           onOpenShowroom={handleOpenShowroom}
@@ -603,6 +669,8 @@ export default function App() {
           gameMode={gameMode}
           graphicsQuality={graphicsQuality}
           onChangeGraphicsQuality={handleChangeGraphicsQuality}
+          orientationState={orientationState}
+          onSelectOrientation={handleSelectOrientation}
           showMirrors={showMirrors}
           onToggleMirrors={handleToggleMirrors}
           showRearCam={showRearCam}

@@ -12,22 +12,26 @@ import {
   PackageCheck,
   ParkingSquare,
   Play,
+  RefreshCw,
   Rotate3d,
   Sun,
 } from 'lucide-react';
 import { CARGO_LIST, CARGO_SPECS, DELIVERY_CONTRACTS, PARKING_CHALLENGES } from '../game/modes';
+import { OrientationStateSnapshot } from '../game/screenOrientation';
 import {
   CareerProgress,
   CargoType,
   GameMode,
   GraphicsQuality,
   SavedDriveSession,
+  ScreenOrientationMode,
   TransmissionMode,
   TRUCK_PAINTS,
   TruckColorId,
   WeatherType,
 } from '../game/types';
 import { ShowroomVehicleId } from '../game/vehicleShowroom';
+import { ScreenRotationModal } from './ScreenRotationModal';
 
 interface MainMenuProps {
   career: CareerProgress;
@@ -36,6 +40,8 @@ interface MainMenuProps {
   onChangeTransmission: (mode: TransmissionMode) => void;
   graphicsQuality: GraphicsQuality;
   onChangeGraphicsQuality: (q: GraphicsQuality) => void;
+  orientationState: OrientationStateSnapshot;
+  onSelectOrientation: (mode: ScreenOrientationMode) => void;
   onSelectPaint: (paint: TruckColorId) => void;
   onBuyPaint: (paint: TruckColorId, price: number) => void;
   onOpenShowroom: (vehicleId?: ShowroomVehicleId) => void;
@@ -57,6 +63,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onChangeTransmission,
   graphicsQuality,
   onChangeGraphicsQuality,
+  orientationState,
+  onSelectOrientation,
   onSelectPaint,
   onBuyPaint,
   onOpenShowroom,
@@ -64,6 +72,8 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   onLaunch,
 }) => {
   const [selectedTab, setSelectedTab] = useState<GameMode>('career');
+  const [showRotatePanel, setShowRotatePanel] = useState(false);
+  const isLandscape = orientationState.effective === 'landscape';
   const [selectedContractId, setSelectedContractId] = useState(() => {
     const firstOpen =
       DELIVERY_CONTRACTS.find(
@@ -104,9 +114,19 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96">
+    <div
+      className={`absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] ${
+        isLandscape
+          ? 'bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/55 to-transparent'
+          : 'bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96'
+      }`}
+    >
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2 shrink-0 min-w-0 w-full max-w-2xl mx-auto">
+      <div
+        className={`flex items-center justify-between gap-2 shrink-0 min-w-0 w-full ${
+          isLandscape ? '' : 'max-w-2xl mx-auto'
+        }`}
+      >
         <div className="min-w-0">
           <h1 className="font-display text-base sm:text-2xl font-bold tracking-tight text-white truncate">
             REAL TRUCK SIMULATOR 3D
@@ -118,34 +138,52 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
 
-        {/* Career Summary Line */}
-        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
-          <div>
-            <div className="text-[9px] text-slate-400">Rank</div>
-            <div className="font-display font-semibold text-white">{career.rank}</div>
-          </div>
-          <div className="h-5 w-px bg-slate-700" />
-          <div>
-            <div className="text-[9px] text-slate-400">Balance</div>
-            <div className="font-mono-num font-bold text-amber-400">
-              ₹{career.cash.toLocaleString('en-IN')}
+        {/* Career Summary + Screen Rotation Button */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setShowRotatePanel(true)}
+            title="Screen Rotation (Portrait / Landscape / Auto)"
+            className="touch-control h-9 px-2.5 rounded-xl bg-[#0b0f17]/90 hover:bg-slate-800 border border-amber-500/45 text-amber-300 flex items-center gap-1.5 text-[11px] font-display font-bold shrink-0"
+          >
+            <RefreshCw className="w-3.5 h-3.5" />
+            <span>Rotate</span>
+          </button>
+
+          <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
+            <div>
+              <div className="text-[9px] text-slate-400">Rank</div>
+              <div className="font-display font-semibold text-white">{career.rank}</div>
             </div>
-          </div>
-          <div className="h-5 w-px bg-slate-700 hidden sm:block" />
-          <div className="hidden sm:block">
-            <div className="text-[9px] text-slate-400">Distance</div>
-            <div className="font-mono-num font-semibold text-slate-100">
-              {career.totalKm.toFixed(1)} km
+            <div className="h-5 w-px bg-slate-700" />
+            <div>
+              <div className="text-[9px] text-slate-400">Balance</div>
+              <div className="font-mono-num font-bold text-amber-400">
+                ₹{career.cash.toLocaleString('en-IN')}
+              </div>
+            </div>
+            <div className="h-5 w-px bg-slate-700 hidden sm:block" />
+            <div className="hidden sm:block">
+              <div className="text-[9px] text-slate-400">Distance</div>
+              <div className="font-mono-num font-semibold text-slate-100">
+                {career.totalKm.toFixed(1)} km
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Open Upper-Middle Showcase Window — Shows Complete 3D Blue Volvo FH16 500 Unobstructed */}
-      <div className="flex-1 min-h-[110px] pointer-events-none" />
+      {/* Portrait Open Upper-Middle Showcase Window (Landscape leaves the right half open!) */}
+      {!isLandscape && <div className="flex-1 min-h-[110px] pointer-events-none" />}
 
-      {/* Bottom-Docked Portrait Career, Cargo & Setup Sheet */}
-      <div className="w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0">
+      {/* Career, Cargo & Setup Sheet (Bottom-Docked in Portrait, Left-Aligned in Landscape) */}
+      <div
+        className={
+          isLandscape
+            ? 'flex-1 min-h-0 w-full max-w-lg flex flex-col justify-center overflow-hidden'
+            : 'w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0'
+        }
+      >
         {/* 4 Playable Mode Tabs */}
         <div className="grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl mb-1.5 shrink-0">
           {(
@@ -536,6 +574,14 @@ export const MainMenu: React.FC<MainMenuProps> = ({
           </div>
         </div>
       </div>
+
+      {showRotatePanel && (
+        <ScreenRotationModal
+          orientationState={orientationState}
+          onSelectMode={onSelectOrientation}
+          onClose={() => setShowRotatePanel(false)}
+        />
+      )}
     </div>
   );
 };

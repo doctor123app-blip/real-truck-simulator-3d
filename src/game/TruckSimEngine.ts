@@ -249,9 +249,18 @@ export class TruckSimEngine {
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = false;
-    const initRect = container.getBoundingClientRect();
-    const initW = Math.max(1, Math.round(initRect.width) || container.clientWidth || window.innerWidth);
-    const initH = Math.max(1, Math.round(initRect.height) || container.clientHeight || window.innerHeight);
+    const initW = Math.max(
+      1,
+      Math.round(container.clientWidth) ||
+        Math.round(container.getBoundingClientRect().width) ||
+        window.innerWidth
+    );
+    const initH = Math.max(
+      1,
+      Math.round(container.clientHeight) ||
+        Math.round(container.getBoundingClientRect().height) ||
+        window.innerHeight
+    );
     this.viewportW = initW;
     this.viewportH = initH;
     this.renderer.setSize(initW, initH, false);
@@ -467,6 +476,10 @@ export class TruckSimEngine {
     return { ...this.hudLayoutMetrics };
   }
 
+  public forceResize(): void {
+    this.handleResize();
+  }
+
   private getPortraitFactor(): number {
     return THREE.MathUtils.clamp((1.0 - this.camera.aspect) / 0.45, 0, 1);
   }
@@ -531,7 +544,7 @@ export class TruckSimEngine {
     const mh = Math.min(mwByWidth * aspectRatio, maxMhByHeight);
     const mw = Math.max(54, mh / aspectRatio);
     const padX = Math.max(8, Math.min(14, w * 0.012));
-    const topOffset = Math.max(40, Math.min(56, h * 0.11));
+    const topOffset = Math.max(48, Math.min(56, h * 0.12));
     const cy = h - topOffset - mh * 0.5;
 
     const leftX = padX + mw * 0.5;
@@ -2577,9 +2590,19 @@ export class TruckSimEngine {
   // ---------------------------------------------------
   private handleResize = (): void => {
     if (this.disposed) return;
-    const rect = this.container.getBoundingClientRect();
-    const w = Math.max(1, Math.round(rect.width) || this.container.clientWidth || window.innerWidth);
-    const h = Math.max(1, Math.round(rect.height) || this.container.clientHeight || window.innerHeight);
+    // Prefer clientWidth/clientHeight so CSS 90°-rotated landscape fallback reports true logical (W x H)
+    const w = Math.max(
+      1,
+      Math.round(this.container.clientWidth) ||
+        Math.round(this.container.getBoundingClientRect().width) ||
+        window.innerWidth
+    );
+    const h = Math.max(
+      1,
+      Math.round(this.container.clientHeight) ||
+        Math.round(this.container.getBoundingClientRect().height) ||
+        window.innerHeight
+    );
     this.viewportW = w;
     this.viewportH = h;
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));

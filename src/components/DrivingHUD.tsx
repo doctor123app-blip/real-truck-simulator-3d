@@ -20,6 +20,7 @@ import {
   Play,
   Plus,
   Power,
+  RefreshCw,
   Rotate3d,
   RotateCcw,
   SlidersHorizontal,
@@ -32,17 +33,20 @@ import {
   ZoomOut,
 } from 'lucide-react';
 import { CARGO_LIST } from '../game/modes';
+import { OrientationStateSnapshot } from '../game/screenOrientation';
 import { TruckSimEngine } from '../game/TruckSimEngine';
 import {
   CameraMode,
   GameMode,
   GameplayOrbitPreset,
   GraphicsQuality,
+  ScreenOrientationMode,
   TruckTelemetry,
   WeatherType,
 } from '../game/types';
 import { ShowroomVehicleId } from '../game/vehicleShowroom';
 import { MinimapHUD } from './MinimapHUD';
+import { ScreenRotationModal } from './ScreenRotationModal';
 import { TouchSteeringWheel } from './TouchSteeringWheel';
 
 interface DrivingHUDProps {
@@ -51,6 +55,8 @@ interface DrivingHUDProps {
   gameMode: GameMode;
   graphicsQuality: GraphicsQuality;
   onChangeGraphicsQuality: (q: GraphicsQuality) => void;
+  orientationState: OrientationStateSnapshot;
+  onSelectOrientation: (mode: ScreenOrientationMode) => void;
   showMirrors: boolean;
   onToggleMirrors: () => void;
   showRearCam: boolean;
@@ -90,6 +96,8 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   gameMode,
   graphicsQuality,
   onChangeGraphicsQuality,
+  orientationState,
+  onSelectOrientation,
   showMirrors,
   onToggleMirrors,
   showRearCam,
@@ -111,9 +119,12 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
 }) => {
   const [showEnvPanel, setShowEnvPanel] = useState(false);
   const [showCamPanel, setShowCamPanel] = useState(false);
+  const [showRotatePanel, setShowRotatePanel] = useState(false);
   const [hudCollapsed, setHudCollapsed] = useState(false);
   const [showMinimap, setShowMinimap] = useState(true);
   const [isFullscreen, setIsFullscreen] = useState(false);
+
+  const isLandscape = orientationState.effective === 'landscape';
 
   // Active pedal press states
   const [gasHeld, setGasHeld] = useState(false);
@@ -189,7 +200,9 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
     camPointersRef.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
     if (camPointersRef.current.size === 1) {
-      engine.dragOrbit(dx, dy);
+      const rotDx = orientationState.cssRotatedLandscape ? dy : dx;
+      const rotDy = orientationState.cssRotatedLandscape ? -dx : dy;
+      engine.dragOrbit(rotDx, rotDy);
     } else if (camPointersRef.current.size >= 2) {
       const pts = Array.from(camPointersRef.current.values());
       const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
@@ -303,70 +316,229 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       )}
 
       {/* ================================================= */}
-      {/* 9:16 PORTRAIT TOP BAR (2 CLEAN COMPACT ROWS)      */}
+      {/* ADAPTIVE TOP TOOLBAR (LANDSCAPE 1-ROW / PORTRAIT 2-ROW) */}
       {/* ================================================= */}
-      <div className="relative z-10 pointer-events-auto w-full flex flex-col gap-1 px-2 pt-1.5 pb-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0">
-        {/* Top Row 1: Home + Route/Mission Info + Cash + Mute + Pause */}
-        <div className="flex items-center justify-between gap-1.5 min-w-0">
-          <button
-            onClick={onReturnToMenu}
-            title="Main Menu"
-            className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
-          >
-            <Home className="w-3.5 h-3.5" />
-          </button>
+      {isLandscape ? (
+        <div className="relative z-10 pointer-events-auto w-full flex items-center justify-between gap-1.5 px-2 py-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0">
+          {/* Left: Home + Zone/Mission/Timer */}
+          <div className="flex items-center gap-1.5 min-w-0 flex-1">
+            <button
+              onClick={onReturnToMenu}
+              title="Main Menu"
+              className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
+            >
+              <Home className="w-3.5 h-3.5" />
+            </button>
 
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-1.5 text-[11px] font-display font-semibold text-white truncate leading-tight">
-              <span className="truncate">{telemetry.zoneName}</span>
-              <span className="text-slate-500">·</span>
-              <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
-                {formatTime(telemetry.timeOfDay)}
-              </span>
-            </div>
-
-            {telemetry.mission.active ? (
-              <div className="flex items-center gap-1.5 text-[10px] text-amber-300 truncate leading-tight">
-                <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
-                {telemetry.mission.distanceRemainingM > 0 &&
-                  (telemetry.mission.stage === 'delivering' ||
-                    telemetry.mission.stage === 'ready_to_unload' ||
-                    telemetry.mission.stage === 'returning' ||
-                    gameMode === 'parking') && (
-                    <span className="font-mono-num text-white shrink-0">
-                      {telemetry.mission.distanceRemainingM >= 1000
-                        ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(1)}km`
-                        : `${Math.round(telemetry.mission.distanceRemainingM)}m`}
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-display font-semibold text-white truncate leading-tight">
+                <span className="truncate">{telemetry.zoneName}</span>
+                <span className="text-slate-500">·</span>
+                <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
+                  {formatTime(telemetry.timeOfDay)}
+                </span>
+              </div>
+              {telemetry.mission.active ? (
+                <div className="flex items-center gap-1.5 text-[10px] text-amber-300 truncate leading-tight">
+                  <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
+                  {telemetry.mission.distanceRemainingM > 0 &&
+                    (telemetry.mission.stage === 'delivering' ||
+                      telemetry.mission.stage === 'ready_to_unload' ||
+                      telemetry.mission.stage === 'returning' ||
+                      gameMode === 'parking') && (
+                      <span className="font-mono-num text-white shrink-0">
+                        {telemetry.mission.distanceRemainingM >= 1000
+                          ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(1)}km`
+                          : `${Math.round(telemetry.mission.distanceRemainingM)}m`}
+                      </span>
+                    )}
+                  {gameMode === 'parking' ? (
+                    <span className="font-mono-num text-emerald-400 shrink-0">
+                      {telemetry.mission.parkingAlignment}%
+                    </span>
+                  ) : (
+                    <span className="font-mono-num text-slate-300 shrink-0">
+                      {formatCountdown(telemetry.mission.timeRemainingSec)}
                     </span>
                   )}
-                {gameMode === 'parking' ? (
-                  <span className="font-mono-num text-emerald-400 shrink-0">
-                    {telemetry.mission.parkingAlignment}%
-                  </span>
-                ) : (
-                  <span className="font-mono-num text-slate-300 shrink-0">
-                    {formatCountdown(telemetry.mission.timeRemainingSec)}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="text-[10px] text-slate-400 truncate leading-tight">
-                Volvo FH16 500 · {telemetry.odometerKm.toFixed(1)} km · Grade{' '}
-                {telemetry.slopePct >= 0 ? '+' : ''}
-                {telemetry.slopePct.toFixed(0)}%
-              </div>
-            )}
+                </div>
+              ) : (
+                <div className="text-[10px] text-slate-400 truncate leading-tight">
+                  Volvo FH16 500 · {telemetry.odometerKm.toFixed(1)} km · Grade{' '}
+                  {telemetry.slopePct >= 0 ? '+' : ''}
+                  {telemetry.slopePct.toFixed(0)}%
+                </div>
+              )}
+            </div>
           </div>
 
-          <div className="flex items-center gap-1 shrink-0">
-            <span className="px-1.5 h-7 rounded-md bg-slate-900 border border-slate-700/80 flex items-center text-[10px] font-mono-num font-bold text-amber-400">
+          {/* Right: Compact Full Action Bar including Screen Rotate Button */}
+          <div className="flex items-center gap-1 shrink-0 overflow-x-auto no-scrollbar">
+            <span className="px-1.5 h-7 rounded-md bg-slate-900 border border-slate-700/80 flex items-center text-[10px] font-mono-num font-bold text-amber-400 shrink-0">
               ₹{telemetry.playerCash.toLocaleString('en-IN')}
             </span>
 
             <button
+              onClick={() => engine?.toggleEngine()}
+              title="Start / Stop Engine (I)"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                telemetry.engineOn
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-red-700 text-white hover:bg-red-600'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => engine?.cycleCamera()}
+              title={`Camera: ${camLabels[telemetry.cameraMode]} (V)`}
+              className="touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center shrink-0"
+            >
+              <Camera className="w-3.5 h-3.5 text-amber-400" />
+            </button>
+
+            <button
+              onClick={() => {
+                setShowCamPanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowEnvPanel(false);
+                    setShowRotatePanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="360° Camera Angles & Zoom"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                showCamPanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <Rotate3d className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={onToggleMirrors}
+              title="Toggle Live Side Mirrors (M)"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                mirrorsActive
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={onToggleRearCam}
+              title="Toggle Live Rear Backup Camera (B)"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                rearCamActive
+                  ? isReverse
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-sky-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Video className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => setShowMinimap((m) => !m)}
+              title="Toggle GPS Minimap"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                showMinimap
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => engine?.cycleHeadlights()}
+              title="Headlights Off / Low / High (L)"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                telemetry.lights.headlights === 2
+                  ? 'bg-blue-600 text-white'
+                  : telemetry.lights.headlights === 1
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Screen Rotation Button */}
+            <button
+              onClick={() => {
+                setShowRotatePanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowCamPanel(false);
+                    setShowEnvPanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="Screen Rotation (Portrait / Landscape / Auto)"
+              className={`touch-control h-7 px-2 rounded-md flex items-center justify-center gap-1 text-[10px] font-display font-bold shrink-0 ${
+                showRotatePanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35'
+              }`}
+            >
+              <RefreshCw className="w-3 h-3" />
+              <span className="hidden sm:inline">Rotate</span>
+            </button>
+
+            <button
+              onClick={() => {
+                setShowEnvPanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowCamPanel(false);
+                    setShowRotatePanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="Weather, Time, Wipers & Graphics"
+              className={`touch-control w-7 h-7 rounded-md flex items-center justify-center shrink-0 ${
+                showEnvPanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => engine?.resetTruckOnRoad()}
+              title="Reset Truck to Road"
+              className="touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={handleToggleFullscreen}
+              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+              className="touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0"
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-3.5 h-3.5 text-amber-400" />
+              ) : (
+                <Maximize2 className="w-3.5 h-3.5" />
+              )}
+            </button>
+
+            <button
               onClick={onToggleMute}
               title="Toggle Audio"
-              className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              className="touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0"
             >
               {muted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
             </button>
@@ -374,153 +546,259 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             <button
               onClick={onTogglePause}
               title="Pause"
-              className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              className="touch-control w-7 h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center shrink-0"
             >
               {paused ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5" />}
             </button>
           </div>
         </div>
-
-        {/* Top Row 2: Full Vehicle Control Switch Strip (Every button visible & touch-friendly!) */}
-        <div className="grid grid-cols-9 gap-1 w-full">
-          <button
-            onClick={() => engine?.toggleEngine()}
-            title="Start / Stop Engine (I)"
-            className={`touch-control h-7 rounded-md flex items-center justify-center gap-0.5 text-[10px] font-bold ${
-              telemetry.engineOn
-                ? 'bg-emerald-600 text-white'
-                : 'bg-red-700 text-white hover:bg-red-600'
-            }`}
-          >
-            <Power className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => engine?.cycleCamera()}
-            title={`Camera: ${camLabels[telemetry.cameraMode]} (V)`}
-            className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-[9px] font-semibold text-slate-100 flex items-center justify-center gap-0.5 px-1"
-          >
-            <Camera className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          </button>
-
-          <button
-            onClick={() => {
-              setShowCamPanel((v) => {
-                const next = !v;
-                if (next) setShowEnvPanel(false);
-                return next;
-              });
-            }}
-            title="360° Camera Angles & Zoom"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              showCamPanel
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
-          >
-            <Rotate3d className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={onToggleMirrors}
-            title="Toggle Live Side Mirrors (M)"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              mirrorsActive
-                ? 'bg-sky-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <Eye className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={onToggleRearCam}
-            title="Toggle Live Rear Backup Camera (B)"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              rearCamActive
-                ? isReverse
-                  ? 'bg-amber-500 text-slate-950'
-                  : 'bg-sky-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <Video className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => setShowMinimap((m) => !m)}
-            title="Toggle GPS Minimap"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              showMinimap
-                ? 'bg-emerald-600 text-white'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <MapIcon className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => engine?.cycleHeadlights()}
-            title="Headlights Off / Low / High (L)"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              telemetry.lights.headlights === 2
-                ? 'bg-blue-600 text-white'
-                : telemetry.lights.headlights === 1
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
-            }`}
-          >
-            <Lightbulb className="w-3.5 h-3.5" />
-          </button>
-
-          <button
-            onClick={() => {
-              setShowEnvPanel((v) => {
-                const next = !v;
-                if (next) setShowCamPanel(false);
-                return next;
-              });
-            }}
-            title="Weather, Time, Wipers & Graphics"
-            className={`touch-control h-7 rounded-md flex items-center justify-center ${
-              showEnvPanel
-                ? 'bg-amber-500 text-slate-950'
-                : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
-            }`}
-          >
-            <SlidersHorizontal className="w-3.5 h-3.5" />
-          </button>
-
-          <div className="grid grid-cols-2 gap-0.5">
+      ) : (
+        <div className="relative z-10 pointer-events-auto w-full flex flex-col gap-1 px-2 pt-1.5 pb-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0">
+          {/* Portrait Top Row 1: Home + Route/Mission Info + Cash + Mute + Pause */}
+          <div className="flex items-center justify-between gap-1.5 min-w-0">
             <button
-              onClick={() => engine?.resetTruckOnRoad()}
-              title="Reset Truck to Road"
-              className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
+              onClick={onReturnToMenu}
+              title="Main Menu"
+              className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
             >
-              <RotateCcw className="w-3 h-3" />
+              <Home className="w-3.5 h-3.5" />
             </button>
-            <button
-              onClick={handleToggleFullscreen}
-              title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
-              className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
-            >
-              {isFullscreen ? (
-                <Minimize2 className="w-3 h-3 text-amber-400" />
+
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 text-[11px] font-display font-semibold text-white truncate leading-tight">
+                <span className="truncate">{telemetry.zoneName}</span>
+                <span className="text-slate-500">·</span>
+                <span className="font-mono-num text-[10px] text-slate-300 shrink-0">
+                  {formatTime(telemetry.timeOfDay)}
+                </span>
+              </div>
+
+              {telemetry.mission.active ? (
+                <div className="flex items-center gap-1.5 text-[10px] text-amber-300 truncate leading-tight">
+                  <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
+                  {telemetry.mission.distanceRemainingM > 0 &&
+                    (telemetry.mission.stage === 'delivering' ||
+                      telemetry.mission.stage === 'ready_to_unload' ||
+                      telemetry.mission.stage === 'returning' ||
+                      gameMode === 'parking') && (
+                      <span className="font-mono-num text-white shrink-0">
+                        {telemetry.mission.distanceRemainingM >= 1000
+                          ? `${(telemetry.mission.distanceRemainingM / 1000).toFixed(1)}km`
+                          : `${Math.round(telemetry.mission.distanceRemainingM)}m`}
+                      </span>
+                    )}
+                  {gameMode === 'parking' ? (
+                    <span className="font-mono-num text-emerald-400 shrink-0">
+                      {telemetry.mission.parkingAlignment}%
+                    </span>
+                  ) : (
+                    <span className="font-mono-num text-slate-300 shrink-0">
+                      {formatCountdown(telemetry.mission.timeRemainingSec)}
+                    </span>
+                  )}
+                </div>
               ) : (
-                <Maximize2 className="w-3 h-3" />
+                <div className="text-[10px] text-slate-400 truncate leading-tight">
+                  Volvo FH16 500 · {telemetry.odometerKm.toFixed(1)} km · Grade{' '}
+                  {telemetry.slopePct >= 0 ? '+' : ''}
+                  {telemetry.slopePct.toFixed(0)}%
+                </div>
               )}
+            </div>
+
+            <div className="flex items-center gap-1 shrink-0">
+              <span className="px-1.5 h-7 rounded-md bg-slate-900 border border-slate-700/80 flex items-center text-[10px] font-mono-num font-bold text-amber-400">
+                ₹{telemetry.playerCash.toLocaleString('en-IN')}
+              </span>
+
+              <button
+                onClick={onToggleMute}
+                title="Toggle Audio"
+                className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              >
+                {muted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
+              </button>
+
+              <button
+                onClick={onTogglePause}
+                title="Pause"
+                className="touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+              >
+                {paused ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5" />}
+              </button>
+            </div>
+          </div>
+
+          {/* Portrait Top Row 2: Full Vehicle Control Switch Strip + Screen Rotate Button */}
+          <div className="grid grid-cols-10 gap-1 w-full">
+            <button
+              onClick={() => engine?.toggleEngine()}
+              title="Start / Stop Engine (I)"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                telemetry.engineOn
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-red-700 text-white hover:bg-red-600'
+              }`}
+            >
+              <Power className="w-3.5 h-3.5" />
             </button>
+
+            <button
+              onClick={() => engine?.cycleCamera()}
+              title={`Camera: ${camLabels[telemetry.cameraMode]} (V)`}
+              className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-100 flex items-center justify-center"
+            >
+              <Camera className="w-3.5 h-3.5 text-amber-400" />
+            </button>
+
+            <button
+              onClick={() => {
+                setShowCamPanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowEnvPanel(false);
+                    setShowRotatePanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="360° Camera Angles & Zoom"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                showCamPanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <Rotate3d className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={onToggleMirrors}
+              title="Toggle Live Side Mirrors (M)"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                mirrorsActive
+                  ? 'bg-sky-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Eye className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={onToggleRearCam}
+              title="Toggle Live Rear Backup Camera (B)"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                rearCamActive
+                  ? isReverse
+                    ? 'bg-amber-500 text-slate-950'
+                    : 'bg-sky-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Video className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => setShowMinimap((m) => !m)}
+              title="Toggle GPS Minimap"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                showMinimap
+                  ? 'bg-emerald-600 text-white'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <MapIcon className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => engine?.cycleHeadlights()}
+              title="Headlights Off / Low / High (L)"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                telemetry.lights.headlights === 2
+                  ? 'bg-blue-600 text-white'
+                  : telemetry.lights.headlights === 1
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
+              }`}
+            >
+              <Lightbulb className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Screen Rotation Button */}
+            <button
+              onClick={() => {
+                setShowRotatePanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowCamPanel(false);
+                    setShowEnvPanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="Screen Rotation (Portrait / Landscape / Auto)"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                showRotatePanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/35'
+              }`}
+            >
+              <RefreshCw className="w-3.5 h-3.5" />
+            </button>
+
+            <button
+              onClick={() => {
+                setShowEnvPanel((v) => {
+                  const next = !v;
+                  if (next) {
+                    setShowCamPanel(false);
+                    setShowRotatePanel(false);
+                  }
+                  return next;
+                });
+              }}
+              title="Weather, Time, Wipers & Graphics"
+              className={`touch-control h-7 rounded-md flex items-center justify-center ${
+                showEnvPanel
+                  ? 'bg-amber-500 text-slate-950'
+                  : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+            </button>
+
+            <div className="grid grid-cols-2 gap-0.5">
+              <button
+                onClick={() => engine?.resetTruckOnRoad()}
+                title="Reset Truck to Road"
+                className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
+              >
+                <RotateCcw className="w-3 h-3" />
+              </button>
+              <button
+                onClick={handleToggleFullscreen}
+                title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+                className="touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center"
+              >
+                {isFullscreen ? (
+                  <Minimize2 className="w-3 h-3 text-amber-400" />
+                ) : (
+                  <Maximize2 className="w-3 h-3" />
+                )}
+              </button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
-      {/* LIVE GPS MINIMAP (CENTERED BETWEEN SIDE MIRRORS, OR UNDER LEFT MIRROR WHEN REAR CAM IS ON) */}
+      {/* LIVE GPS MINIMAP (AUTO-REPOSITIONS FOR PORTRAIT vs LANDSCAPE) */}
       {showMinimap && (
         <MinimapHUD
           engine={engine}
           telemetry={telemetry}
           showMirrors={mirrorsActive}
           rearCamActive={rearCamActive}
+          orientation={orientationState.effective}
         />
       )}
 
@@ -535,12 +813,12 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
         )}
 
-        {/* Clear spacer beneath top mirrors / GPS / Rear Cam so center cards never overlap mirrors */}
-        <div className="h-[104px] shrink-0" />
+        {/* Clear spacer beneath top mirrors / GPS / Rear Cam (Portrait needs 104px; Landscape leaves center open!) */}
+        <div className={isLandscape ? 'h-1 shrink-0' : 'h-[104px] shrink-0'} />
 
         {/* 360-Degree Gameplay Camera Modes, Views & Smooth Zoom Panel */}
         {showCamPanel && (
-          <div className="pointer-events-auto mt-1 w-full max-w-lg max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs">
+          <div className="pointer-events-auto mt-1 w-full max-w-lg max-h-full overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Rotate3d className="w-4 h-4 text-amber-400 shrink-0" />
@@ -924,7 +1202,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
 
         {/* Weather, Time & Graphics Quality Quick Popover */}
         {showEnvPanel && (
-          <div className="pointer-events-auto mt-1 w-full max-w-md max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs">
+          <div className="pointer-events-auto mt-1 w-full max-w-md max-h-full overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs">
             <div className="flex items-center justify-between mb-2.5">
               <span className="font-display font-semibold text-sm text-white">
                 Weather, Time & Graphics
@@ -1043,13 +1321,23 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       </div>
 
       {/* ================================================= */}
-      {/* 9:16 PORTRAIT BOTTOM CONTROL DECK                 */}
-      {/* ROW 1: SPEEDOMETER/DASHBOARD + 10-SPEED GEARBOX   */}
-      {/* ROW 2: LEFT STEERING WHEEL + RIGHT 3 PEDALS       */}
+      {/* ADAPTIVE BOTTOM CONTROL DECK                      */}
+      {/* PORTRAIT: 2-ROW (DASH+GEARBOX / WHEEL+PEDALS)     */}
+      {/* LANDSCAPE: 1-ROW (WHEEL | DASH+GEARBOX | PEDALS)  */}
       {/* ================================================= */}
-      <div className="relative z-10 pointer-events-none w-full max-w-full flex flex-col gap-1.5 px-2 pb-2 pt-1 bg-gradient-to-t from-[#060a12]/90 via-[#060a12]/50 to-transparent shrink-0">
-        {/* ROW 1: FULL VOLVO DIGITAL DASHBOARD (LEFT) + 10-SPEED GEARBOX POD (RIGHT) */}
-        <div className="pointer-events-auto grid grid-cols-12 gap-1.5 items-stretch w-full max-w-2xl mx-auto">
+      <div
+        className={`relative z-10 pointer-events-none w-full max-w-full px-2 pb-1.5 pt-1 bg-gradient-to-t from-[#060a12]/90 via-[#060a12]/45 to-transparent shrink-0 ${
+          isLandscape ? 'flex items-end justify-between gap-2' : 'flex flex-col gap-1.5'
+        }`}
+      >
+        {/* DASHBOARD + 10-SPEED GEARBOX CLUSTER (Top Row in Portrait, Centered Between Wheel & Pedals in Landscape) */}
+        <div
+          className={`pointer-events-auto grid grid-cols-12 gap-1.5 items-stretch ${
+            isLandscape
+              ? 'order-2 flex-1 min-w-0 max-w-[430px] mx-auto'
+              : 'w-full max-w-2xl mx-auto'
+          }`}
+        >
           {/* Volvo Digital Speedometer, RPM, Fuel, Temp & Air Cluster */}
           <div className="col-span-7 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl px-2 py-1.5 shadow-xl flex flex-col justify-between gap-1 overflow-hidden">
             <div className="flex items-center justify-between gap-1.5">
@@ -1211,16 +1499,16 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   onClick={onShiftDown}
                   aria-label="Shift Gear Down"
                   title="Downshift (Q)"
-                  className={`touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${
+                  className={`touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${
                     telemetry.shiftHint === 'down'
                       ? 'bg-amber-500/20 border-amber-400 text-amber-300'
                       : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
                   }`}
                 >
-                  <Minus className="w-4 h-4" />
+                  <Minus className="w-3.5 h-3.5" />
                 </button>
 
-                <div className="flex-1 min-w-0 h-8 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-0.5">
+                <div className="flex-1 min-w-0 h-7 sm:h-8 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-0.5">
                   <div className="flex items-center gap-0.5 leading-none">
                     <span
                       className={`font-mono-num text-sm font-bold ${
@@ -1257,17 +1545,17 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   onClick={onShiftUp}
                   aria-label="Shift Gear Up"
                   title="Upshift (E)"
-                  className={`touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${
+                  className={`touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${
                     telemetry.shiftHint === 'up'
                       ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
                       : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
                   }`}
                 >
-                  <Plus className="w-4 h-4" />
+                  <Plus className="w-3.5 h-3.5" />
                 </button>
               </div>
             ) : (
-              <div className="h-8 rounded-lg bg-slate-950/90 border border-slate-700 px-2 flex items-center justify-between">
+              <div className="h-7 sm:h-8 rounded-lg bg-slate-950/90 border border-slate-700 px-2 flex items-center justify-between">
                 <span className="text-[9px] font-medium text-slate-400">
                   {telemetry.engineBrakeActive ? 'VEB+' : 'I-SHIFT'}
                 </span>
@@ -1283,10 +1571,16 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
         </div>
 
-        {/* ROW 2: LEFT STEERING WHEEL + INDICATORS/HORN  |  RIGHT CLUTCH, BRAKE & ACCELERATOR */}
-        <div className="flex items-end justify-between gap-2 w-full">
+        {/* STEERING WHEEL (LEFT) + CLUTCH/BRAKE/GAS PEDALS (RIGHT) */}
+        <div
+          className={
+            isLandscape
+              ? 'contents'
+              : 'flex items-end justify-between gap-2 w-full'
+          }
+        >
           {/* LEFT SIDE: Indicators/Horn + Volvo FH16 Steering Wheel */}
-          <div className="pointer-events-auto flex flex-col items-start gap-1 shrink-0">
+          <div className="pointer-events-auto order-1 flex flex-col items-start gap-1 shrink-0">
             <div className="flex items-center gap-1">
               <button
                 onClick={() => engine?.toggleLeftIndicator()}
@@ -1347,11 +1641,13 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             <TouchSteeringWheel
               steerAngleNorm={telemetry.steerAngleNorm}
               onSteerAxis={(axis) => engine?.setControlInput({ steerAxis: axis })}
+              orientation={orientationState.effective}
+              cssRotated={orientationState.cssRotatedLandscape}
             />
           </div>
 
           {/* RIGHT SIDE: CLUTCH, BRAKE & ACCELERATOR TOUCH PEDALS */}
-          <div className="pointer-events-auto flex items-end gap-1 sm:gap-1.5 shrink-0">
+          <div className="pointer-events-auto order-3 flex items-end gap-1 sm:gap-1.5 shrink-0">
             {/* Clutch Pedal */}
             <button
               {...makeHoldHandlers((p) => {
@@ -1360,7 +1656,11 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               })}
               aria-label="Clutch Pedal"
               title="Clutch Pedal (C)"
-              className={`touch-control w-[clamp(42px,12.5vw,66px)] h-[clamp(74px,12dvh,104px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 transition-transform shadow-xl ${
+              className={`touch-control ${
+                isLandscape
+                  ? 'w-[clamp(42px,6.5vw,60px)] h-[clamp(66px,20dvh,96px)]'
+                  : 'w-[clamp(42px,12.5vw,66px)] h-[clamp(74px,12dvh,104px)]'
+              } rounded-xl border-2 flex flex-col items-center justify-between py-1.5 transition-transform shadow-xl ${
                 clutchHeld || telemetry.clutch > 0.2
                   ? 'bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-sky-900/80 text-sky-200'
@@ -1382,7 +1682,11 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ brake: p ? 1 : 0 });
               })}
               aria-label="Brake Pedal"
-              className={`touch-control w-[clamp(48px,14.5vw,74px)] h-[clamp(84px,13.5dvh,116px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
+              className={`touch-control ${
+                isLandscape
+                  ? 'w-[clamp(48px,7.5vw,68px)] h-[clamp(74px,23dvh,110px)]'
+                  : 'w-[clamp(48px,14.5vw,74px)] h-[clamp(84px,13.5dvh,116px)]'
+              } rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
                 brakeHeld
                   ? 'bg-red-600 border-red-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-red-900/80 text-red-200'
@@ -1404,7 +1708,11 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ throttle: p ? 1 : 0 });
               })}
               aria-label="Accelerator Pedal"
-              className={`touch-control w-[clamp(52px,15.5vw,80px)] h-[clamp(94px,15.5dvh,130px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
+              className={`touch-control ${
+                isLandscape
+                  ? 'w-[clamp(52px,8.2vw,76px)] h-[clamp(84px,26dvh,124px)]'
+                  : 'w-[clamp(52px,15.5vw,80px)] h-[clamp(94px,15.5dvh,130px)]'
+              } rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
                 gasHeld
                   ? 'bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200'
@@ -1422,6 +1730,17 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
         </div>
       </div>
+
+      {/* ================================================= */}
+      {/* SCREEN ROTATION SELECTION PANEL                   */}
+      {/* ================================================= */}
+      {showRotatePanel && (
+        <ScreenRotationModal
+          orientationState={orientationState}
+          onSelectMode={onSelectOrientation}
+          onClose={() => setShowRotatePanel(false)}
+        />
+      )}
 
       {/* ================================================= */}
       {/* PAUSE MODAL (CONTAINED IN 9:16 STAGE)             */}

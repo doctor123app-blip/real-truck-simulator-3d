@@ -20,6 +20,10 @@ export type TransmissionMode = 'manual' | 'auto';
 
 export type GraphicsQuality = 'low' | 'medium' | 'high' | 'ultra';
 
+export type ScreenOrientationMode = 'portrait' | 'landscape' | 'auto';
+
+export type EffectiveOrientation = 'portrait' | 'landscape';
+
 export type TruckColorId = 'crimson' | 'volvoBlue' | 'glacierWhite' | 'slateGraphite' | 'saffronGold';
 
 export interface TruckPaintSpec {
