@@ -557,9 +557,12 @@ export default function App() {
   );
 
   return (
-    <div className="relative w-full h-full overflow-hidden bg-[#0b0f17]">
+    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]">
       {/* Dedicated Isolated WebGL Canvas Container */}
-      <div ref={canvasMountRef} className="fixed inset-0 w-full h-full z-0" />
+      <div
+        ref={canvasMountRef}
+        className="absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-0"
+      />
 
       {/* Graceful WebGL Context Loss Fallback */}
       {contextLost && (

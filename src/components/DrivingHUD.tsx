@@ -13,6 +13,8 @@ import {
   Home,
   Lightbulb,
   Map as MapIcon,
+  Maximize2,
+  Minimize2,
   Minus,
   Pause,
   Play,
@@ -111,12 +113,33 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   const [showCamPanel, setShowCamPanel] = useState(false);
   const [hudCollapsed, setHudCollapsed] = useState(false);
   const [showMinimap, setShowMinimap] = useState(true);
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   // Active pedal press states
   const [gasHeld, setGasHeld] = useState(false);
   const [brakeHeld, setBrakeHeld] = useState(false);
   const [clutchHeld, setClutchHeld] = useState(false);
   const [hornHeld, setHornHeld] = useState(false);
+
+  useEffect(() => {
+    const onFsChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener('fullscreenchange', onFsChange);
+    return () => document.removeEventListener('fullscreenchange', onFsChange);
+  }, []);
+
+  const handleToggleFullscreen = () => {
+    try {
+      if (!document.fullscreenElement) {
+        void document.documentElement.requestFullscreen?.();
+      } else {
+        void document.exitFullscreen?.();
+      }
+    } catch {
+      // Ignore if fullscreen API is blocked by iframe or WebView
+    }
+  };
 
   // Multi-touch 360° camera gesture layer (independent of steering wheel, gas, brake & reverse!)
   const camGestureRef = useRef<HTMLDivElement>(null);
@@ -259,7 +282,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
   ];
 
   return (
-    <div className="fixed inset-0 z-10 pointer-events-none flex flex-col justify-between">
+    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-10 pointer-events-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* Dedicated Transparent Multi-Touch 360° Camera & Pinch-Zoom Surface (z-0, strictly beneath all driving controls!) */}
       <div
         ref={camGestureRef}
@@ -282,33 +305,33 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       {/* ================================================= */}
       {/* TOP BAR: ROUTE / MISSION + VEHICLE UTILITIES      */}
       {/* ================================================= */}
-      <div className="relative z-10 pointer-events-auto flex items-center justify-between gap-2 px-2.5 sm:px-4 py-1.5 bg-[#0b0f17]/88 border-b border-slate-800/90">
+      <div className="relative z-10 pointer-events-auto w-full max-w-full flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 bg-[#0b0f17]/90 border-b border-slate-800/90 shrink-0">
         {/* Left: Zone & Mission GPS Strip */}
-        <div className="flex items-center gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
           <button
             onClick={onReturnToMenu}
             title="Main Menu"
-            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
+            className="touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
           >
-            <Home className="w-4 h-4" />
+            <Home className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
           </button>
 
-          <div className="min-w-0">
-            <div className="flex items-center gap-2 text-xs sm:text-sm font-display font-semibold text-white truncate">
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-1.5 text-[11px] sm:text-xs font-display font-semibold text-white truncate">
               <span className="truncate">{telemetry.zoneName}</span>
-              <span className="text-slate-500 hidden sm:inline">·</span>
-              <span className="font-mono-num text-xs text-slate-300 hidden sm:inline">
+              <span className="text-slate-500 hidden md:inline">·</span>
+              <span className="font-mono-num text-[11px] text-slate-300 hidden md:inline shrink-0">
                 {formatTime(telemetry.timeOfDay)}
               </span>
-              <span className="text-slate-500 hidden md:inline">·</span>
-              <span className="font-mono-num text-xs text-slate-400 hidden md:inline">
+              <span className="text-slate-500 hidden lg:inline">·</span>
+              <span className="font-mono-num text-[11px] text-slate-400 hidden lg:inline shrink-0">
                 Grade {telemetry.slopePct >= 0 ? '+' : ''}
                 {telemetry.slopePct.toFixed(1)}%
               </span>
             </div>
 
             {telemetry.mission.active ? (
-              <div className="flex items-center gap-2 text-[11px] text-amber-300 truncate">
+              <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300 truncate leading-tight">
                 <span className="truncate font-medium">{telemetry.mission.checkpointHint}</span>
                 {telemetry.mission.distanceRemainingM > 0 &&
                   (telemetry.mission.stage === 'delivering' ||
@@ -327,7 +350,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   </span>
                 ) : (
                   <>
-                    <span className="font-mono-num text-emerald-400 shrink-0">
+                    <span className="font-mono-num text-emerald-400 shrink-0 hidden sm:inline">
                       Cargo {Math.round(telemetry.mission.cargoIntegrity)}%
                     </span>
                     <span className="font-mono-num text-slate-300 shrink-0">
@@ -337,17 +360,16 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 )}
               </div>
             ) : (
-              <div className="text-[11px] text-slate-400 truncate">
-                Volvo FH16 500 {isManual ? '10-Speed' : 'Auto'} · {telemetry.odometerKm.toFixed(2)} km ·{' '}
-                {telemetry.trailerAttached ? '12m Trailer Coupled' : 'Tractor Bobtail'}
+              <div className="text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight">
+                Volvo FH16 500 {isManual ? '10-Spd' : 'Auto'} · {telemetry.odometerKm.toFixed(1)} km
               </div>
             )}
           </div>
         </div>
 
         {/* Right: Cash, Engine Ignition & Vehicle Utility Switches */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="hidden xl:flex items-center gap-2 px-2.5 h-9 rounded-lg bg-slate-900 border border-slate-700/80 text-xs font-mono-num">
+        <div className="flex items-center gap-1 shrink-0 max-w-[68%] overflow-x-auto no-scrollbar">
+          <div className="hidden xl:flex items-center gap-1.5 px-2 h-8 rounded-lg bg-slate-900 border border-slate-700/80 text-[11px] font-mono-num shrink-0">
             <span className="text-amber-400 font-bold">
               ₹{telemetry.playerCash.toLocaleString('en-IN')}
             </span>
@@ -364,23 +386,23 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           <button
             onClick={() => engine?.toggleEngine()}
             title="Start / Stop Engine (I)"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-semibold whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 ${
               telemetry.engineOn
                 ? 'bg-emerald-600 text-white'
                 : 'bg-red-700 text-white hover:bg-red-600'
             }`}
           >
             <Power className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">{telemetry.engineOn ? 'ENG' : 'OFF'}</span>
+            <span className="hidden md:inline">{telemetry.engineOn ? 'ENG' : 'OFF'}</span>
           </button>
 
           <button
             onClick={() => engine?.cycleCamera()}
             title="Switch Camera (V)"
-            className="touch-control flex items-center gap-1.5 h-9 px-2.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-medium text-slate-100 whitespace-nowrap"
+            className="touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-100 whitespace-nowrap shrink-0"
           >
             <Camera className="w-3.5 h-3.5 text-amber-400" />
-            <span className="hidden sm:inline">{camLabels[telemetry.cameraMode]}</span>
+            <span className="hidden md:inline">{camLabels[telemetry.cameraMode]}</span>
           </button>
 
           <button
@@ -392,33 +414,33 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               });
             }}
             title="360° Camera Angles & Zoom"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               showCamPanel
                 ? 'bg-amber-500 text-slate-950 font-semibold'
                 : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
             }`}
           >
             <Rotate3d className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">360° Cam</span>
+            <span className="hidden lg:inline">360°</span>
           </button>
 
           <button
             onClick={onToggleMirrors}
             title="Toggle Live Side Mirrors (M)"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               mirrorsActive
                 ? 'bg-sky-600 text-white'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >
             <Eye className="w-3.5 h-3.5" />
-            <span className="hidden md:inline">Mirrors</span>
+            <span className="hidden xl:inline">Mirrors</span>
           </button>
 
           <button
             onClick={onToggleRearCam}
             title="Toggle Live Rear Backup Camera (B)"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               rearCamActive
                 ? isReverse
                   ? 'bg-amber-500 text-slate-950 font-semibold'
@@ -427,26 +449,26 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             }`}
           >
             <Video className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Rear Cam</span>
+            <span className="hidden xl:inline">Rear</span>
           </button>
 
           <button
             onClick={() => setShowMinimap((m) => !m)}
             title="Toggle GPS Minimap"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               showMinimap
                 ? 'bg-emerald-600 text-white'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
             }`}
           >
             <MapIcon className="w-3.5 h-3.5" />
-            <span className="hidden lg:inline">Map</span>
+            <span className="hidden xl:inline">Map</span>
           </button>
 
           <button
             onClick={() => engine?.cycleHeadlights()}
             title="Headlights Off / Low / High (L)"
-            className={`touch-control flex items-center gap-1 h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               telemetry.lights.headlights === 2
                 ? 'bg-blue-600 text-white'
                 : telemetry.lights.headlights === 1
@@ -455,7 +477,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             }`}
           >
             <Lightbulb className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">
+            <span className="hidden lg:inline">
               {telemetry.lights.headlights === 2
                 ? 'High'
                 : telemetry.lights.headlights === 1
@@ -467,7 +489,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           <button
             onClick={() => engine?.toggleWipers()}
             title="Windshield Wipers (K)"
-            className={`touch-control hidden sm:flex items-center h-9 px-2.5 rounded-lg text-xs font-medium whitespace-nowrap ${
+            className={`touch-control hidden md:flex items-center h-7 sm:h-8 px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${
               telemetry.lights.wipers
                 ? 'bg-emerald-600 text-white'
                 : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -485,35 +507,43 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               });
             }}
             title="Weather, Time & Graphics"
-            className={`touch-control flex items-center justify-center w-9 h-9 rounded-lg ${
+            className={`touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg shrink-0 ${
               showEnvPanel ? 'bg-amber-500 text-slate-950' : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
             }`}
           >
-            <SlidersHorizontal className="w-4 h-4" />
+            <SlidersHorizontal className="w-3.5 h-3.5" />
           </button>
 
           <button
             onClick={() => engine?.resetTruckOnRoad()}
             title="Reset Truck to Road"
-            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+            className="touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className="w-3.5 h-3.5" />
+          </button>
+
+          <button
+            onClick={handleToggleFullscreen}
+            title={isFullscreen ? 'Exit Full Screen' : 'Full Screen'}
+            className="touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
+          >
+            {isFullscreen ? <Minimize2 className="w-3.5 h-3.5 text-amber-400" /> : <Maximize2 className="w-3.5 h-3.5" />}
           </button>
 
           <button
             onClick={onToggleMute}
             title="Toggle Audio"
-            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+            className="touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
           >
-            {muted ? <VolumeX className="w-4 h-4 text-red-400" /> : <Volume2 className="w-4 h-4" />}
+            {muted ? <VolumeX className="w-3.5 h-3.5 text-red-400" /> : <Volume2 className="w-3.5 h-3.5" />}
           </button>
 
           <button
             onClick={onTogglePause}
             title="Pause"
-            className="touch-control flex items-center justify-center w-9 h-9 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200"
+            className="touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0"
           >
-            {paused ? <Play className="w-4 h-4 text-emerald-400" /> : <Pause className="w-4 h-4" />}
+            {paused ? <Play className="w-3.5 h-3.5 text-emerald-400" /> : <Pause className="w-3.5 h-3.5" />}
           </button>
         </div>
       </div>
@@ -526,9 +556,9 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       {/* ================================================= */}
       {/* CENTER FLOATING ALERTS (MIRRORS / REFUEL / 360°)  */}
       {/* ================================================= */}
-      <div className="relative z-10 flex-1 flex flex-col items-center justify-start pt-2 px-4 pointer-events-none">
+      <div className="relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start pt-1 px-2 sm:px-3 pointer-events-none overflow-hidden">
         {mirrorsActive && (
-          <div className="w-full flex items-center justify-between px-1 sm:px-2 text-[10px] font-mono-num text-slate-300/90">
+          <div className="w-full flex items-center justify-between px-0.5 text-[9px] sm:text-[10px] font-mono-num text-slate-300/90 shrink-0">
             <span className="bg-[#0b0f17]/80 px-1.5 py-0.5 rounded">L MIRROR</span>
             <span className="bg-[#0b0f17]/80 px-1.5 py-0.5 rounded">R MIRROR</span>
           </div>
@@ -536,7 +566,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
 
         {/* 360-Degree Gameplay Camera Modes, Views & Smooth Zoom Panel */}
         {showCamPanel && (
-          <div className="pointer-events-auto mt-1.5 w-full max-w-lg bg-[#0b0f17]/94 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs">
+          <div className="pointer-events-auto mt-1 w-full max-w-lg max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs">
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-2 min-w-0">
                 <Rotate3d className="w-4 h-4 text-amber-400 shrink-0" />
@@ -921,7 +951,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
 
         {/* Weather, Time & Graphics Quality Quick Popover */}
         {showEnvPanel && (
-          <div className="pointer-events-auto mt-2 w-full max-w-md bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3.5 shadow-2xl text-xs">
+          <div className="pointer-events-auto mt-1 w-full max-w-md max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-3 shadow-2xl text-xs">
             <div className="flex items-center justify-between mb-2.5">
               <span className="font-display font-semibold text-sm text-white">
                 Weather, Time & Graphics
@@ -1034,14 +1064,14 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       {/* CENTER: COMPACT DIGITAL GAUGES                    */}
       {/* RIGHT: REVERSE BUTTON + BRAKE + ACCELERATOR       */}
       {/* ================================================= */}
-      <div className="relative z-10 pointer-events-none flex items-end justify-between gap-2 px-3 sm:px-5 pb-3 sm:pb-4">
+      <div className="relative z-10 pointer-events-none w-full max-w-full flex items-end justify-between gap-1.5 sm:gap-2.5 px-2 sm:px-4 pb-2 sm:pb-3 shrink-0">
         {/* BOTTOM-LEFT: INDICATORS/HORN + REALISTIC STEERING WHEEL */}
-        <div className="pointer-events-auto flex flex-col items-start gap-2">
-          <div className="flex items-center gap-1.5">
+        <div className="pointer-events-auto flex flex-col items-start gap-1 sm:gap-1.5 shrink-0">
+          <div className="flex items-center gap-1">
             <button
               onClick={() => engine?.toggleLeftIndicator()}
               title="Left Indicator (Z)"
-              className={`touch-control w-10 h-9 rounded-lg flex items-center justify-center border ${
+              className={`touch-control w-8 h-7 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center border ${
                 leftIndOn
                   ? 'bg-emerald-500 border-emerald-300 text-slate-950'
                   : telemetry.lights.leftIndicator
@@ -1049,13 +1079,13 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   : 'bg-[#0b0f17]/88 border-slate-700 text-slate-300'
               }`}
             >
-              <ChevronLeft className="w-5 h-5" />
+              <ChevronLeft className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <button
               onClick={() => engine?.toggleHazards()}
               title="Hazard Lights"
-              className={`touch-control w-9 h-9 rounded-lg flex items-center justify-center border text-xs font-bold ${
+              className={`touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border text-[11px] font-bold ${
                 telemetry.lights.hazards
                   ? 'bg-amber-500 border-amber-300 text-slate-950'
                   : 'bg-[#0b0f17]/88 border-slate-700 text-amber-400'
@@ -1067,7 +1097,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
             <button
               onClick={() => engine?.toggleRightIndicator()}
               title="Right Indicator (X)"
-              className={`touch-control w-10 h-9 rounded-lg flex items-center justify-center border ${
+              className={`touch-control w-8 h-7 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center border ${
                 rightIndOn
                   ? 'bg-emerald-500 border-emerald-300 text-slate-950'
                   : telemetry.lights.rightIndicator
@@ -1075,7 +1105,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   : 'bg-[#0b0f17]/88 border-slate-700 text-slate-300'
               }`}
             >
-              <ChevronRight className="w-5 h-5" />
+              <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
             </button>
 
             <button
@@ -1084,7 +1114,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ horn: p });
               })}
               title="Air Horn (H)"
-              className={`touch-control h-9 px-3 rounded-lg border font-display text-xs font-bold tracking-wide ${
+              className={`touch-control h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg border font-display text-[10px] sm:text-xs font-bold tracking-wide ${
                 hornHeld
                   ? 'bg-amber-500 border-amber-300 text-slate-950 scale-95'
                   : 'bg-[#0b0f17]/88 border-slate-700 text-slate-100'
@@ -1101,35 +1131,37 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           />
         </div>
 
-        {/* BOTTOM-CENTER: COMPACT VOLVO DIGITAL GAUGE STRIP */}
-        <div className="pointer-events-auto hidden md:flex flex-col items-center">
+        {/* BOTTOM-CENTER: ALWAYS-VISIBLE RESPONSIVE VOLVO DIGITAL DASHBOARD */}
+        <div className="pointer-events-auto flex flex-col items-center flex-1 min-w-0 max-w-[460px]">
           <button
             onClick={() => setHudCollapsed((c) => !c)}
-            className="touch-control mb-1 px-2.5 py-0.5 rounded-t-md bg-[#0b0f17]/88 border border-b-0 border-slate-700/80 text-[10px] text-slate-400 hover:text-white flex items-center gap-1"
+            className="touch-control mb-0.5 px-2 py-0.5 rounded-t-md bg-[#0b0f17]/88 border border-b-0 border-slate-700/80 text-[9px] sm:text-[10px] text-slate-400 hover:text-white flex items-center gap-1"
           >
             <Gauge className="w-3 h-3" />
-            {hudCollapsed ? 'Show Gauges' : 'Hide Gauges'}
+            {hudCollapsed ? 'Show Dash' : 'Hide Dash'}
           </button>
 
           {!hudCollapsed && (
-            <div className="bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl px-4 py-2 flex items-center gap-5 shadow-xl">
+            <div className="w-full bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl px-2 sm:px-3.5 py-1.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-3.5 shadow-xl overflow-hidden">
               {/* Speed */}
-              <div className="text-center w-16">
-                <div className="font-mono-num text-2xl font-bold leading-none text-white">
+              <div className="text-center w-11 sm:w-14 shrink-0">
+                <div className="font-mono-num text-lg sm:text-2xl font-bold leading-none text-white">
                   {Math.round(telemetry.speedKmh)}
                 </div>
-                <div className="text-[10px] text-slate-400 mt-0.5 font-medium">KM/H</div>
+                <div className="text-[8px] sm:text-[10px] text-slate-400 mt-0.5 font-medium">
+                  KM/H
+                </div>
               </div>
 
               {/* RPM Tachometer */}
-              <div className="w-36">
-                <div className="flex items-center justify-between text-[10px] font-mono-num mb-1">
+              <div className="flex-1 min-w-[54px] max-w-[144px]">
+                <div className="flex items-center justify-between text-[9px] sm:text-[10px] font-mono-num mb-0.5">
                   <span className="text-slate-400">RPM</span>
                   <span className={rpmHigh ? 'text-red-400 font-bold' : 'text-amber-400'}>
                     {Math.round(telemetry.rpm)}
                   </span>
                 </div>
-                <div className="h-2.5 bg-slate-800 rounded overflow-hidden">
+                <div className="h-2 sm:h-2.5 bg-slate-800 rounded overflow-hidden">
                   <div
                     className={`h-full transition-all duration-75 ${
                       rpmHigh ? 'bg-red-500' : 'bg-amber-400'
@@ -1137,7 +1169,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                     style={{ width: `${rpmPct}%` }}
                   />
                 </div>
-                <div className="flex justify-between text-[9px] text-slate-500 font-mono-num mt-0.5">
+                <div className="hidden sm:flex justify-between text-[8px] text-slate-500 font-mono-num mt-0.5">
                   <span>0.5</span>
                   <span>1.2</span>
                   <span>1.8</span>
@@ -1146,10 +1178,10 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               </div>
 
               {/* 10-Speed / Auto Gear & VEB+ Indicator */}
-              <div className="text-center px-3 border-x border-slate-800 min-w-[74px]">
-                <div className="flex items-center justify-center gap-1">
+              <div className="text-center px-1.5 sm:px-2.5 border-x border-slate-800 min-w-[44px] sm:min-w-[66px] shrink-0">
+                <div className="flex items-center justify-center gap-0.5">
                   <div
-                    className={`font-display text-2xl font-bold leading-none ${
+                    className={`font-display text-lg sm:text-2xl font-bold leading-none ${
                       isReverse
                         ? 'text-red-400'
                         : isNeutral
@@ -1160,18 +1192,22 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                     {telemetry.gearLabel}
                   </div>
                   {telemetry.shiftHint === 'up' && (
-                    <span className="text-xs font-bold text-emerald-400 leading-none">▲</span>
+                    <span className="text-[10px] sm:text-xs font-bold text-emerald-400 leading-none">
+                      ▲
+                    </span>
                   )}
                   {telemetry.shiftHint === 'down' && (
-                    <span className="text-xs font-bold text-amber-300 leading-none">▼</span>
+                    <span className="text-[10px] sm:text-xs font-bold text-amber-300 leading-none">
+                      ▼
+                    </span>
                   )}
                 </div>
-                <div className="text-[10px] mt-0.5 font-mono-num">
+                <div className="text-[8px] sm:text-[10px] mt-0.5 font-mono-num whitespace-nowrap">
                   {telemetry.engineBrakeActive ? (
                     <span className="text-sky-400 font-bold">VEB+</span>
                   ) : isManual ? (
                     <span className="text-slate-400">
-                      {isReverse ? 'REV' : isNeutral ? 'NEUT' : isHighRange ? 'HI 6-10' : 'LO 1-5'}
+                      {isReverse ? 'REV' : isNeutral ? 'NEUT' : isHighRange ? 'HI' : 'LO'}
                     </span>
                   ) : (
                     <span className="text-slate-400">AUTO</span>
@@ -1180,14 +1216,10 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               </div>
 
               {/* Fuel, Engine Temp & Air Pressure */}
-              <div className="flex flex-col gap-1 w-32 text-[10px] font-mono-num">
+              <div className="flex flex-col gap-0.5 sm:gap-1 w-[74px] sm:w-[110px] shrink-0 text-[8px] sm:text-[10px] font-mono-num">
                 <div>
-                  <div className="flex justify-between text-slate-400">
-                    <span>
-                      {telemetry.isRefueling
-                        ? 'FILL'
-                        : `${telemetry.fuelConsumptionLph.toFixed(0)}L/h`}
-                    </span>
+                  <div className="flex justify-between text-slate-400 leading-none">
+                    <span>{telemetry.isRefueling ? 'FILL' : 'FUEL'}</span>
                     <span
                       className={
                         telemetry.isRefueling
@@ -1210,10 +1242,14 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between text-slate-400">
+                  <div className="flex justify-between text-slate-400 leading-none">
                     <span>TEMP</span>
-                    <span className={telemetry.engineTempC > 99 ? 'text-red-400 font-bold' : 'text-amber-300'}>
-                      {Math.round(telemetry.engineTempC)}°C
+                    <span
+                      className={
+                        telemetry.engineTempC > 99 ? 'text-red-400 font-bold' : 'text-amber-300'
+                      }
+                    >
+                      {Math.round(telemetry.engineTempC)}°
                     </span>
                   </div>
                   <div className="h-1 bg-slate-800 rounded overflow-hidden mt-0.5">
@@ -1228,7 +1264,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   </div>
                 </div>
                 <div>
-                  <div className="flex justify-between text-slate-400">
+                  <div className="flex justify-between text-slate-400 leading-none">
                     <span>AIR</span>
                     <span className={telemetry.airPressureBar < 6 ? 'text-red-400' : 'text-sky-400'}>
                       {telemetry.airPressureBar.toFixed(1)}B
@@ -1248,33 +1284,17 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           )}
         </div>
 
-        {/* BOTTOM-RIGHT: 10-SPEED GEARBOX SHIFTER POD + BRAKE + ACCELERATOR */}
-        <div className="pointer-events-auto flex flex-col items-end gap-2">
-          {/* Compact Mobile Speed/Gear/Fuel readout on narrow viewports */}
-          <div className="flex md:hidden items-center gap-2 bg-[#0b0f17]/90 border border-slate-700 rounded-lg px-2.5 py-1 text-[11px] font-mono-num">
-            <span className="text-white font-bold">{Math.round(telemetry.speedKmh)} km/h</span>
-            <span className={isReverse ? 'text-red-400 font-bold' : 'text-amber-400 font-bold'}>
-              G:{telemetry.gearLabel}
-            </span>
-            {telemetry.engineBrakeActive && (
-              <span className="text-sky-400 font-bold">VEB+</span>
-            )}
-            <span className={telemetry.fuelPct < 20 ? 'text-red-400' : 'text-emerald-400'}>
-              {Math.round(telemetry.fuelLitersRemaining)}L
-            </span>
-          </div>
-
+        {/* BOTTOM-RIGHT: 10-SPEED GEARBOX SHIFTER POD + CLUTCH + BRAKE + ACCELERATOR */}
+        <div className="pointer-events-auto flex flex-col items-end gap-1 sm:gap-1.5 shrink-0">
           {/* Mobile-Friendly 10-Speed Manual / I-Shift Auto Gearbox Pod */}
-          <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl p-1.5 shadow-xl flex flex-col gap-1.5 min-w-[172px] sm:min-w-[204px]">
+          <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl p-1 sm:p-1.5 shadow-xl flex flex-col gap-1 w-[clamp(154px,24vw,204px)]">
             {/* Top Mode Row: 10-SPD/AUTO Toggle + Neutral + Reverse */}
             <div className="grid grid-cols-3 gap-1">
               <button
                 onClick={onToggleTransmission}
                 title="Switch 10-Speed Manual / Auto (G)"
-                className={`touch-control h-8 px-1.5 rounded-lg text-[10px] font-display font-bold tracking-wide transition-colors ${
-                  isManual
-                    ? 'bg-amber-500 text-slate-950'
-                    : 'bg-sky-600 text-white'
+                className={`touch-control h-6 sm:h-7 px-1 rounded-md text-[9px] sm:text-[10px] font-display font-bold tracking-wide transition-colors ${
+                  isManual ? 'bg-amber-500 text-slate-950' : 'bg-sky-600 text-white'
                 }`}
               >
                 {isManual ? '10-SPD' : 'AUTO'}
@@ -1283,7 +1303,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               <button
                 onClick={() => onSetGear(0)}
                 title="Neutral (N)"
-                className={`touch-control h-8 px-1.5 rounded-lg text-[11px] font-mono-num font-bold transition-colors ${
+                className={`touch-control h-6 sm:h-7 px-1 rounded-md text-[10px] sm:text-[11px] font-mono-num font-bold transition-colors ${
                   isNeutral
                     ? 'bg-slate-200 text-slate-950'
                     : 'bg-slate-800 text-slate-300 hover:bg-slate-700'
@@ -1296,36 +1316,36 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 onClick={() => engine?.toggleReverse()}
                 aria-label="Toggle Reverse"
                 title="Reverse (R)"
-                className={`touch-control h-8 px-1.5 rounded-lg text-[11px] font-mono-num font-bold transition-colors ${
+                className={`touch-control h-6 sm:h-7 px-1 rounded-md text-[10px] sm:text-[11px] font-mono-num font-bold transition-colors ${
                   isReverse
                     ? 'bg-red-600 text-white'
                     : 'bg-slate-800 text-slate-200 hover:bg-slate-700'
                 }`}
               >
-                {isReverse ? 'REV ●' : 'R'}
+                {isReverse ? 'REV' : 'R'}
               </button>
             </div>
 
             {/* Shifter Row: Downshift (-) | Live Gear & Range | Upshift (+) */}
             {isManual ? (
-              <div className="flex items-center gap-1.5">
+              <div className="flex items-center gap-1">
                 <button
                   onClick={onShiftDown}
                   aria-label="Shift Gear Down"
                   title="Downshift (Q)"
-                  className={`touch-control w-12 h-11 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
+                  className={`touch-control w-10 sm:w-11 h-8 sm:h-10 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
                     telemetry.shiftHint === 'down'
                       ? 'bg-amber-500/20 border-amber-400 text-amber-300'
                       : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
                   }`}
                 >
-                  <Minus className="w-5 h-5" />
+                  <Minus className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
 
-                <div className="flex-1 h-11 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-1.5">
-                  <div className="flex items-center gap-1 leading-none">
+                <div className="flex-1 h-8 sm:h-10 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-1">
+                  <div className="flex items-center gap-0.5 leading-none">
                     <span
-                      className={`font-mono-num text-lg font-bold ${
+                      className={`font-mono-num text-sm sm:text-base font-bold ${
                         isReverse
                           ? 'text-red-400'
                           : isNeutral
@@ -1336,13 +1356,13 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                       {telemetry.gearLabel}
                     </span>
                     {telemetry.shiftHint === 'up' && (
-                      <span className="text-[11px] font-bold text-emerald-400">▲</span>
+                      <span className="text-[10px] font-bold text-emerald-400">▲</span>
                     )}
                     {telemetry.shiftHint === 'down' && (
-                      <span className="text-[11px] font-bold text-amber-300">▼</span>
+                      <span className="text-[10px] font-bold text-amber-300">▼</span>
                     )}
                   </div>
-                  <span className="text-[9px] font-mono-num text-slate-400 leading-none mt-0.5">
+                  <span className="text-[8px] sm:text-[9px] font-mono-num text-slate-400 leading-none mt-0.5">
                     {telemetry.engineBrakeActive
                       ? 'VEB+'
                       : isReverse
@@ -1359,22 +1379,22 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                   onClick={onShiftUp}
                   aria-label="Shift Gear Up"
                   title="Upshift (E)"
-                  className={`touch-control w-12 h-11 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
+                  className={`touch-control w-10 sm:w-11 h-8 sm:h-10 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${
                     telemetry.shiftHint === 'up'
                       ? 'bg-emerald-500/25 border-emerald-400 text-emerald-300'
                       : 'bg-slate-800 border-slate-600 text-white hover:bg-slate-700'
                   }`}
                 >
-                  <Plus className="w-5 h-5" />
+                  <Plus className="w-4 h-4 sm:w-5 sm:h-5" />
                 </button>
               </div>
             ) : (
-              <div className="h-10 rounded-lg bg-slate-950/90 border border-slate-700 px-3 flex items-center justify-between">
-                <span className="text-[11px] font-medium text-slate-400">
+              <div className="h-8 sm:h-9 rounded-lg bg-slate-950/90 border border-slate-700 px-2.5 flex items-center justify-between">
+                <span className="text-[10px] font-medium text-slate-400">
                   {telemetry.engineBrakeActive ? 'VEB+ BRAKE' : 'I-SHIFT'}
                 </span>
                 <span
-                  className={`font-mono-num text-lg font-bold ${
+                  className={`font-mono-num text-base font-bold ${
                     isReverse ? 'text-red-400' : 'text-amber-400'
                   }`}
                 >
@@ -1385,7 +1405,7 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
           </div>
 
           {/* Realistic Multi-Touch Metallic Pedals: CLUTCH, BRAKE & ACCELERATOR */}
-          <div className="flex items-end gap-2 sm:gap-2.5">
+          <div className="flex items-end gap-1.5 sm:gap-2">
             {/* Clutch Pedal */}
             <button
               {...makeHoldHandlers((p) => {
@@ -1394,21 +1414,21 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
               })}
               aria-label="Clutch Pedal"
               title="Clutch Pedal (C)"
-              className={`touch-control w-14 h-22 sm:w-18 sm:h-24 rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${
+              className={`touch-control w-[clamp(44px,6.8vw,68px)] h-[clamp(58px,15dvh,92px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2 transition-transform shadow-xl ${
                 clutchHeld || telemetry.clutch > 0.2
-                  ? 'bg-sky-600 border-sky-300 text-white scale-95 translate-y-1'
+                  ? 'bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-sky-900/80 text-sky-200'
               }`}
             >
-              <span className="text-[10px] sm:text-xs font-display font-bold tracking-wider">
+              <span className="text-[8px] sm:text-[10px] font-display font-bold tracking-wider">
                 CLUTCH
               </span>
-              <div className="w-8 sm:w-10 space-y-1.5">
+              <div className="w-6 sm:w-8 space-y-1">
                 <div className="h-1 bg-current opacity-45 rounded" />
                 <div className="h-1 bg-current opacity-45 rounded" />
                 <div className="h-1 bg-current opacity-45 rounded" />
               </div>
-              <span className="text-[10px] font-mono-num opacity-70">C</span>
+              <span className="text-[8px] sm:text-[10px] font-mono-num opacity-70">C</span>
             </button>
 
             {/* Brake Pedal */}
@@ -1418,19 +1438,21 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ brake: p ? 1 : 0 });
               })}
               aria-label="Brake Pedal"
-              className={`touch-control w-18 h-24 sm:w-22 sm:h-26 rounded-xl border-2 flex flex-col items-center justify-between py-2.5 transition-transform shadow-xl ${
+              className={`touch-control w-[clamp(52px,7.8vw,78px)] h-[clamp(64px,16.5dvh,100px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2 transition-transform shadow-xl ${
                 brakeHeld
-                  ? 'bg-red-600 border-red-300 text-white scale-95 translate-y-1'
+                  ? 'bg-red-600 border-red-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-red-900/80 text-red-200'
               }`}
             >
-              <span className="text-xs font-display font-bold tracking-wider">BRAKE</span>
-              <div className="w-10 sm:w-12 space-y-1.5">
-                <div className="h-1.5 bg-current opacity-45 rounded" />
-                <div className="h-1.5 bg-current opacity-45 rounded" />
-                <div className="h-1.5 bg-current opacity-45 rounded" />
+              <span className="text-[9px] sm:text-xs font-display font-bold tracking-wider">
+                BRAKE
+              </span>
+              <div className="w-7 sm:w-10 space-y-1">
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
               </div>
-              <span className="text-[10px] font-mono-num opacity-70">S / ↓</span>
+              <span className="text-[8px] sm:text-[10px] font-mono-num opacity-70">S / ↓</span>
             </button>
 
             {/* Accelerator Pedal */}
@@ -1440,20 +1462,22 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 engine?.setControlInput({ throttle: p ? 1 : 0 });
               })}
               aria-label="Accelerator Pedal"
-              className={`touch-control w-18 h-28 sm:w-22 sm:h-32 rounded-xl border-2 flex flex-col items-center justify-between py-3 transition-transform shadow-xl ${
+              className={`touch-control w-[clamp(54px,8vw,80px)] h-[clamp(72px,19dvh,114px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2.5 transition-transform shadow-xl ${
                 gasHeld
-                  ? 'bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-1'
+                  ? 'bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5'
                   : 'bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200'
               }`}
             >
-              <span className="text-xs font-display font-bold tracking-wider">GAS</span>
-              <div className="w-10 sm:w-12 space-y-1.5">
-                <div className="h-1.5 bg-current opacity-45 rounded" />
-                <div className="h-1.5 bg-current opacity-45 rounded" />
-                <div className="h-1.5 bg-current opacity-45 rounded" />
-                <div className="h-1.5 bg-current opacity-45 rounded" />
+              <span className="text-[9px] sm:text-xs font-display font-bold tracking-wider">
+                GAS
+              </span>
+              <div className="w-7 sm:w-10 space-y-1">
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
+                <div className="h-1 sm:h-1.5 bg-current opacity-45 rounded" />
               </div>
-              <span className="text-[10px] font-mono-num opacity-70">W / ↑</span>
+              <span className="text-[8px] sm:text-[10px] font-mono-num opacity-70">W / ↑</span>
             </button>
           </div>
         </div>
@@ -1463,23 +1487,25 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       {/* PAUSE MODAL                                       */}
       {/* ================================================= */}
       {paused && (
-        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#111827] border border-slate-700 rounded-2xl p-6 shadow-2xl">
-            <h2 className="font-display text-2xl font-bold text-white">Simulation Paused</h2>
-            <p className="text-sm text-slate-400 mt-1">
+        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl">
+            <h2 className="font-display text-xl sm:text-2xl font-bold text-white">
+              Simulation Paused
+            </h2>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
               Volvo FH16 500 ({isManual ? '10-Speed Manual' : 'I-Shift Auto'}) · {telemetry.zoneName}
             </p>
             <p className="text-xs text-emerald-400 mt-1">Progress auto-saved to this device</p>
 
-            <div className="mt-4 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1">
+            <div className="mt-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1">
               <div className="font-semibold text-white mb-1">Controls</div>
               <div>Steering Wheel — Drag left/right (or A/D, ←/→)</div>
-              <div>Gas & Brake Pedals — Accelerate & Brake (or W/S, ↑/↓)</div>
+              <div>Clutch, Brake &amp; Gas — Multi-touch pedals (or C / S / W)</div>
               <div>10-Speed Gearbox — + / − Shift (E / Q) · N Neutral · R Reverse · G Manual/Auto</div>
               <div>B — Rear Camera · M — Side Mirrors · V — Camera · Swipe — 360° Look · L — Lights</div>
             </div>
 
-            <div className="mt-5 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               <button
                 onClick={onTogglePause}
                 className="flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm"
@@ -1516,19 +1542,19 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
       {/* MISSION COMPLETE / FAILED OVERLAY                 */}
       {/* ================================================= */}
       {(telemetry.mission.completed || telemetry.mission.failed) && (
-        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-4">
-          <div className="w-full max-w-md bg-[#111827] border border-slate-700 rounded-2xl p-6 shadow-2xl text-center">
+        <div className="pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-3 sm:p-4">
+          <div className="w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl text-center">
             <h2
-              className={`font-display text-2xl font-bold ${
+              className={`font-display text-xl sm:text-2xl font-bold ${
                 telemetry.mission.completed ? 'text-emerald-400' : 'text-red-400'
               }`}
             >
               {telemetry.mission.completed ? 'Job Completed' : 'Job Failed'}
             </h2>
-            <p className="text-sm text-slate-300 mt-1">{telemetry.mission.title}</p>
+            <p className="text-xs sm:text-sm text-slate-300 mt-1">{telemetry.mission.title}</p>
 
             {telemetry.mission.completed ? (
-              <div className="mt-4 space-y-2 text-left bg-slate-900 rounded-xl p-3.5 border border-slate-800 text-xs">
+              <div className="mt-3 space-y-1.5 text-left bg-slate-900 rounded-xl p-3 border border-slate-800 text-xs">
                 <div className="flex items-center justify-between">
                   <span className="text-slate-400">Delivery Payout</span>
                   <span className="font-mono-num font-bold text-amber-400">
@@ -1570,12 +1596,12 @@ export const DrivingHUD: React.FC<DrivingHUDProps> = ({
                 </div>
               </div>
             ) : (
-              <div className="mt-4 p-3 rounded-xl bg-red-950/60 border border-red-800 text-sm text-red-200">
+              <div className="mt-3 p-3 rounded-xl bg-red-950/60 border border-red-800 text-sm text-red-200">
                 {telemetry.mission.failReason}
               </div>
             )}
 
-            <div className="mt-5 flex flex-wrap gap-2.5">
+            <div className="mt-4 flex flex-wrap gap-2">
               {telemetry.mission.completed && hasNextCareerMission && onNextCareerMission && (
                 <button
                   onClick={onNextCareerMission}

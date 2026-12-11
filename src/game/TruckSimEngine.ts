@@ -98,6 +98,15 @@ export class TruckSimEngine {
   private rearHudGuideTex: THREE.CanvasTexture;
   private showHudMirrors = true;
   private showRearCam = false;
+  private resizeObserver: ResizeObserver | null = null;
+  private hudLayoutMetrics = {
+    topOffset: 54,
+    padX: 12,
+    mirrorWidth: 108,
+    mirrorHeight: 152,
+    rearWidth: 180,
+    rearHeight: 101,
+  };
 
   private physics: TruckPhysicsState;
   private input: ControlInput = {
@@ -238,11 +247,15 @@ export class TruckSimEngine {
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = false;
-    this.renderer.setSize(container.clientWidth || window.innerWidth, container.clientHeight || window.innerHeight);
+    const initW = Math.max(1, container.clientWidth || window.innerWidth);
+    const initH = Math.max(1, container.clientHeight || window.innerHeight);
+    this.renderer.setSize(initW, initH, false);
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
     this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.maxWidth = '100%';
+    this.renderer.domElement.style.maxHeight = '100%';
     container.appendChild(this.renderer.domElement);
 
     // WebGL Context Loss safety
@@ -419,13 +432,30 @@ export class TruckSimEngine {
       this.renderer.compile(this.scene, this.camera);
     }
 
-    // Event listeners
+    // Event listeners (including container ResizeObserver + Android orientation & visualViewport changes)
     window.addEventListener('resize', this.handleResize);
+    window.addEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.addEventListener('resize', this.handleResize);
     window.addEventListener('keydown', this.handleKeyDown);
     window.addEventListener('keyup', this.handleKeyUp);
+    if (typeof ResizeObserver !== 'undefined') {
+      this.resizeObserver = new ResizeObserver(() => this.handleResize());
+      this.resizeObserver.observe(container);
+    }
 
     this.lastTimeMs = performance.now();
     this.scheduleNextFrame();
+  }
+
+  public getHudLayoutMetrics(): {
+    topOffset: number;
+    padX: number;
+    mirrorWidth: number;
+    mirrorHeight: number;
+    rearWidth: number;
+    rearHeight: number;
+  } {
+    return { ...this.hudLayoutMetrics };
   }
 
   private layoutMirrorHudQuads(w: number, h: number): void {
@@ -433,13 +463,16 @@ export class TruckSimEngine {
     this.mirrorHudCam.top = h;
     this.mirrorHudCam.updateProjectionMatrix();
 
-    // Compact, crisp portrait side mirrors positioned cleanly in upper-left & upper-right below top bar
-    const mw = Math.max(82, Math.min(136, w * 0.112));
-    const mh = mw * 1.48;
-    const padX = Math.max(12, w * 0.014);
-    const topOffset = Math.max(58, h * 0.115);
+    // Scale side mirrors cleanly by BOTH width and height so they never collide with bottom controls on short landscape phones
+    const aspectRatio = 1.42;
+    const maxMhByHeight = Math.max(76, h * 0.27);
+    const mwByWidth = Math.max(58, Math.min(130, w * 0.105));
+    const mh = Math.min(mwByWidth * aspectRatio, maxMhByHeight);
+    const mw = Math.max(54, mh / aspectRatio);
+    const padX = Math.max(8, Math.min(14, w * 0.012));
+    const topOffset = Math.max(40, Math.min(56, h * 0.11));
     const cy = h - topOffset - mh * 0.5;
-    const border = 4;
+    const border = 3;
 
     const leftX = padX + mw * 0.5;
     const rightX = w - padX - mw * 0.5;
@@ -455,8 +488,10 @@ export class TruckSimEngine {
     this.mirrorHudRightFrame.scale.set(mw + border * 2, mh + border * 2, 1);
 
     // Wide-angle 16:9 Rear-View Backup Camera monitor centered cleanly between L & R side mirrors
-    const rw = Math.max(146, Math.min(242, w * 0.21));
-    const rh = rw * 0.5625;
+    const maxRhByHeight = Math.max(58, h * 0.21);
+    const rwByWidth = Math.max(112, Math.min(230, w * 0.2));
+    const rh = Math.min(rwByWidth * 0.5625, maxRhByHeight);
+    const rw = rh / 0.5625;
     const rcy = h - topOffset - rh * 0.5;
     this.rearHudMesh.position.set(w * 0.5, rcy, 1);
     this.rearHudMesh.scale.set(rw, rh, 1);
@@ -464,6 +499,15 @@ export class TruckSimEngine {
     this.rearHudGuideMesh.scale.set(rw, rh, 1);
     this.rearHudFrame.position.set(w * 0.5, rcy, 0);
     this.rearHudFrame.scale.set(rw + border * 2, rh + border * 2, 1);
+
+    this.hudLayoutMetrics = {
+      topOffset,
+      padX,
+      mirrorWidth: mw,
+      mirrorHeight: mh,
+      rearWidth: rw,
+      rearHeight: rh,
+    };
   }
 
   private placeTruckOnSpline(s: number): void {
@@ -1284,9 +1328,10 @@ export class TruckSimEngine {
     this.renderer.shadowMap.needsUpdate = true;
     this.renderer.toneMappingExposure = exposure;
 
-    const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
-    this.renderer.setSize(w, h);
+    const w = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+    this.renderer.setSize(w, h, false);
+    this.layoutMirrorHudQuads(w, h);
     this.leftMirrorRT.setSize(mirrorW, mirrorH);
     this.rightMirrorRT.setSize(mirrorW, mirrorH);
     const rearW = this.isSoftwareGl ? 224 : quality === 'low' ? 224 : quality === 'ultra' ? 400 : 320;
@@ -2443,12 +2488,12 @@ export class TruckSimEngine {
   // ---------------------------------------------------
   private handleResize = (): void => {
     if (this.disposed) return;
-    const w = this.container.clientWidth || window.innerWidth;
-    const h = this.container.clientHeight || window.innerHeight;
+    const w = Math.max(1, this.container.clientWidth || window.innerWidth);
+    const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.showroom?.resize(w, h);
-    this.renderer.setSize(w, h);
+    this.renderer.setSize(w, h, false);
     this.layoutMirrorHudQuads(w, h);
   };
 
@@ -2532,7 +2577,11 @@ export class TruckSimEngine {
     this.disposed = true;
     cancelAnimationFrame(this.frameId);
     clearTimeout(this.frameId);
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     window.removeEventListener('resize', this.handleResize);
+    window.removeEventListener('orientationchange', this.handleResize);
+    window.visualViewport?.removeEventListener('resize', this.handleResize);
     window.removeEventListener('keydown', this.handleKeyDown);
     window.removeEventListener('keyup', this.handleKeyUp);
     this.renderer.domElement.removeEventListener('webglcontextlost', this.handleContextLost);

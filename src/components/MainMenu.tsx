@@ -104,47 +104,47 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-20 flex flex-col justify-between p-3 sm:p-6 bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/65 to-transparent overflow-y-auto">
+    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/65 to-transparent">
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-4">
-        <div>
-          <h1 className="font-display text-2xl sm:text-4xl font-bold tracking-tight text-white">
+      <div className="flex items-center justify-between gap-2 sm:gap-4 shrink-0 min-w-0">
+        <div className="min-w-0">
+          <h1 className="font-display text-lg sm:text-3xl font-bold tracking-tight text-white truncate">
             REAL TRUCK SIMULATOR 3D
           </h1>
-          <div className="flex items-center gap-2 text-xs sm:text-sm text-slate-300 mt-0.5">
+          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 truncate">
             <span>Volvo FH16 500</span>
             <span aria-hidden="true">·</span>
-            <span>NH-3 Himalayan Career &amp; Cargo</span>
-            <span aria-hidden="true">·</span>
-            <span>
+            <span className="truncate">NH-3 Himalayan Career &amp; Cargo</span>
+            <span className="hidden md:inline" aria-hidden="true">·</span>
+            <span className="hidden md:inline">
               {preferredTransmission === 'manual' ? '10-Speed Manual' : 'I-Shift Automatic'}
             </span>
           </div>
         </div>
 
         {/* Career Summary Line */}
-        <div className="flex items-center gap-4 text-xs sm:text-sm bg-[#0b0f17]/88 border border-slate-700/80 rounded-xl px-4 py-2">
+        <div className="flex items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs bg-[#0b0f17]/88 border border-slate-700/80 rounded-xl px-2.5 sm:px-4 py-1.5 shrink-0">
           <div>
-            <div className="text-[11px] text-slate-400">Driver Rank</div>
+            <div className="text-[10px] text-slate-400">Rank</div>
             <div className="font-display font-semibold text-white">{career.rank}</div>
           </div>
-          <div className="h-6 w-px bg-slate-700" />
+          <div className="h-5 w-px bg-slate-700" />
           <div>
-            <div className="text-[11px] text-slate-400">Balance</div>
+            <div className="text-[10px] text-slate-400">Balance</div>
             <div className="font-mono-num font-bold text-amber-400">
               ₹{career.cash.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-700 hidden sm:block" />
+          <div className="h-5 w-px bg-slate-700 hidden sm:block" />
           <div className="hidden sm:block">
-            <div className="text-[11px] text-slate-400">Fuel Spent</div>
+            <div className="text-[10px] text-slate-400">Fuel Spent</div>
             <div className="font-mono-num font-semibold text-orange-300">
               ₹{career.totalFuelSpent.toLocaleString('en-IN')}
             </div>
           </div>
-          <div className="h-6 w-px bg-slate-700 hidden md:block" />
+          <div className="h-5 w-px bg-slate-700 hidden md:block" />
           <div className="hidden md:block">
-            <div className="text-[11px] text-slate-400">Distance</div>
+            <div className="text-[10px] text-slate-400">Distance</div>
             <div className="font-mono-num font-semibold text-slate-100">
               {career.totalKm.toFixed(1)} km
             </div>
@@ -153,9 +153,9 @@ export const MainMenu: React.FC<MainMenuProps> = ({
       </div>
 
       {/* Main Left-Aligned Landscape Control Deck (Leaves Right 3D Volvo Showcase Clear!) */}
-      <div className="my-auto py-3 w-full max-w-xl">
+      <div className="flex-1 min-h-0 flex flex-col justify-center w-full max-w-xl overflow-hidden">
         {/* 4 Playable Mode Tabs */}
-        <div className="grid grid-cols-4 gap-1.5 p-1 bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl mb-3">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl mb-2 shrink-0">
           {(
             [
               { id: 'career', label: 'Career', icon: Briefcase },
@@ -170,21 +170,22 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <button
                 key={m.id}
                 onClick={() => setSelectedTab(m.id)}
-                className={`touch-control flex items-center justify-center gap-1.5 py-2.5 px-2 rounded-lg text-xs sm:text-sm font-semibold whitespace-nowrap transition-colors ${
+                className={`touch-control flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-amber-500 text-slate-950'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
-                <Icon className="w-4 h-4 shrink-0" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{m.label}</span>
               </button>
             );
           })}
         </div>
 
-        {/* Mode Detail Panel */}
-        <div className="bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-4 shadow-2xl space-y-3">
+        {/* Mode Detail Panel — Internal Scrollable Content + Pinned Launch Buttons */}
+        <div className="min-h-0 flex-1 max-h-full bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2.5">
           {selectedTab === 'free' && (
             <div>
               <h2 className="font-display text-lg font-semibold text-white">
@@ -491,58 +492,62 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
           </div>
 
-          {/* Auto-Saved Drive Resume Card */}
-          {savedSession && (
-            <button
-              onClick={onContinueSaved}
-              className="touch-control w-full min-h-[46px] px-3.5 py-2 rounded-xl bg-emerald-950/85 hover:bg-emerald-900/90 border border-emerald-500/70 text-left flex items-center justify-between gap-3 transition-colors shadow-lg"
-            >
-              <div className="flex items-center gap-2.5 min-w-0">
-                <History className="w-4 h-4 text-emerald-400 shrink-0" />
-                <div className="min-w-0">
-                  <div className="font-display font-bold text-xs sm:text-sm text-emerald-200 leading-tight">
-                    Continue Saved Drive
-                  </div>
-                  <div className="text-[11px] text-slate-300 truncate">
-                    {savedSession.zoneName} · Fuel {Math.round(savedSession.fuelPct)}% ·{' '}
-                    {savedSession.odometerKm.toFixed(1)} km
+          </div>
+
+          {/* Pinned Bottom Launch Actions (Always Visible Without Scrolling!) */}
+          <div className="shrink-0 pt-2 border-t border-slate-800/90 space-y-1.5">
+            {savedSession && (
+              <button
+                onClick={onContinueSaved}
+                className="touch-control w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-emerald-950/85 hover:bg-emerald-900/90 border border-emerald-500/70 text-left flex items-center justify-between gap-2 transition-colors shadow-lg"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <History className="w-4 h-4 text-emerald-400 shrink-0" />
+                  <div className="min-w-0">
+                    <div className="font-display font-bold text-xs text-emerald-200 leading-tight">
+                      Continue Saved Drive
+                    </div>
+                    <div className="text-[10px] text-slate-300 truncate">
+                      {savedSession.zoneName} · Fuel {Math.round(savedSession.fuelPct)}% ·{' '}
+                      {savedSession.odometerKm.toFixed(1)} km
+                    </div>
                   </div>
                 </div>
-              </div>
-              <span className="font-mono-num text-[11px] font-bold px-2 py-1 rounded bg-emerald-500 text-slate-950 shrink-0">
-                RESUME
-              </span>
-            </button>
-          )}
+                <span className="font-mono-num text-[10px] font-bold px-2 py-0.5 rounded bg-emerald-500 text-slate-950 shrink-0">
+                  RESUME
+                </span>
+              </button>
+            )}
 
-          {/* Primary Launch Action + 360° Vehicle Viewer Entry */}
-          <div className="flex flex-col sm:flex-row gap-2">
-            <button
-              onClick={handleStart}
-              className="touch-control flex-1 min-h-[48px] py-3 px-5 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-display font-bold text-base tracking-wide flex items-center justify-center gap-2 shadow-lg transition-transform whitespace-nowrap"
-            >
-              <Play className="w-5 h-5 fill-current" />
-              {selectedTab === 'free'
-                ? 'Start Free Drive'
-                : selectedTab === 'parking'
-                ? 'Start Parking Challenge'
-                : `Start Mission #${activeContract.order}`}
-            </button>
+            {/* Primary Launch Action + 360° Vehicle Viewer Entry */}
+            <div className="flex flex-row gap-2">
+              <button
+                onClick={handleStart}
+                className="touch-control flex-1 min-h-[40px] sm:min-h-[44px] py-2 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.99] text-slate-950 font-display font-bold text-sm sm:text-base tracking-wide flex items-center justify-center gap-2 shadow-lg transition-transform whitespace-nowrap"
+              >
+                <Play className="w-4 h-4 sm:w-5 sm:h-5 fill-current" />
+                {selectedTab === 'free'
+                  ? 'Start Free Drive'
+                  : selectedTab === 'parking'
+                  ? 'Start Parking'
+                  : `Start Mission #${activeContract.order}`}
+              </button>
 
-            <button
-              onClick={() => onOpenShowroom('volvoFH16')}
-              className="touch-control min-h-[48px] py-3 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 active:scale-[0.99] text-white font-display font-semibold text-sm flex items-center justify-center gap-2 transition-transform whitespace-nowrap"
-            >
-              <Rotate3d className="w-4 h-4 text-amber-400 shrink-0" />
-              <span>360° Showroom</span>
-            </button>
+              <button
+                onClick={() => onOpenShowroom('volvoFH16')}
+                className="touch-control min-h-[40px] sm:min-h-[44px] py-2 px-3 sm:px-4 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600/80 active:scale-[0.99] text-white font-display font-semibold text-xs sm:text-sm flex items-center justify-center gap-1.5 transition-transform whitespace-nowrap shrink-0"
+              >
+                <Rotate3d className="w-4 h-4 text-amber-400 shrink-0" />
+                <span>360° Showroom</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Footer note */}
-      <div className="text-[11px] text-slate-400 flex flex-wrap items-center justify-between gap-2">
-        <span>
+      <div className="hidden sm:flex text-[10px] sm:text-[11px] text-slate-400 items-center justify-between gap-2 shrink-0 truncate">
+        <span className="truncate">
           10-Speed Gearbox &amp; Clutch · IndianOil Diesel Billing · Keys: WASD, C Clutch, E/Q Shift, I Engine, R Reverse
         </span>
       </div>

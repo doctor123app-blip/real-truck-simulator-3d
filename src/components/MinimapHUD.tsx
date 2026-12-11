@@ -206,23 +206,37 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ engine, telemetry, showM
   }, [engine, telemetry, zoomWide]);
 
   const pumpDist = Math.round(telemetry.distanceToPumpM);
+  const hudMetrics = engine?.getHudLayoutMetrics() ?? {
+    topOffset: 48,
+    padX: 10,
+    mirrorWidth: 82,
+    mirrorHeight: 116,
+    rearWidth: 160,
+    rearHeight: 90,
+  };
+  const leftPos = showMirrors
+    ? Math.round(hudMetrics.padX + hudMetrics.mirrorWidth + 10)
+    : Math.round(hudMetrics.padX);
+  const topPos = Math.round(hudMetrics.topOffset);
 
   return (
     <button
       type="button"
       onClick={() => setZoomWide((z) => !z)}
       title="Tap to toggle Close / Wide GPS zoom"
-      className={`pointer-events-auto touch-control fixed top-[54px] sm:top-[60px] z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all ${
-        showMirrors ? 'left-[102px] sm:left-[154px]' : 'left-3'
-      }`}
+      style={{
+        top: `calc(${topPos}px + env(safe-area-inset-top))`,
+        left: `calc(${leftPos}px + env(safe-area-inset-left))`,
+      }}
+      className="pointer-events-auto touch-control fixed z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all"
     >
       <canvas
         ref={canvasRef}
         width={156}
         height={138}
-        className="w-[100px] h-[88px] sm:w-[136px] sm:h-[120px] block"
+        className="w-[clamp(78px,12.5vw,130px)] h-[clamp(62px,18dvh,112px)] block"
       />
-      <div className="px-2 py-1 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-2 text-[10px] font-mono-num">
+      <div className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px] font-mono-num">
         <span className="text-emerald-400 font-bold">
           FUEL {pumpDist < 999 ? `${pumpDist}m` : `${(pumpDist / 1000).toFixed(1)}k`}
         </span>
