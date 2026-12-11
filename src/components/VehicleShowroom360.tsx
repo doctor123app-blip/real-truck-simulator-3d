@@ -156,7 +156,7 @@ export const VehicleShowroom360: React.FC<VehicleShowroom360Props> = ({
   };
 
   return (
-    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-30 pointer-events-none select-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
+    <div className="absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-30 pointer-events-none select-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]">
       {/* FULL-VIEWPORT MULTI-TOUCH 360° DRAG & PINCH-TO-ZOOM GESTURE LAYER */}
       <div
         ref={gestureStageRef}
@@ -165,7 +165,7 @@ export const VehicleShowroom360: React.FC<VehicleShowroom360Props> = ({
         onPointerUp={handlePointerEnd}
         onPointerCancel={handlePointerEnd}
         onLostPointerCapture={handlePointerEnd}
-        className="fixed inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
+        className="absolute inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing"
         aria-label="360-degree interactive 3D vehicle canvas"
       />
 
@@ -286,7 +286,7 @@ export const VehicleShowroom360: React.FC<VehicleShowroom360Props> = ({
           </button>
 
           {!dockCollapsed && (
-            <div className="pointer-events-auto w-full max-w-4xl bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2 sm:p-3 shadow-2xl space-y-2">
+            <div className="pointer-events-auto w-full max-w-2xl bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2 sm:p-3 shadow-2xl space-y-2">
               {/* Row 1: Vehicle Switcher (Volvo FH16 500 + Trailer + Luxury Traffic Fleet) */}
               <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
                 {SHOWROOM_VEHICLES.map((v) => {

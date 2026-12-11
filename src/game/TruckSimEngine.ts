@@ -99,6 +99,8 @@ export class TruckSimEngine {
   private showHudMirrors = true;
   private showRearCam = false;
   private resizeObserver: ResizeObserver | null = null;
+  private viewportW = 1;
+  private viewportH = 1;
   private hudLayoutMetrics = {
     topOffset: 54,
     padX: 12,
@@ -247,9 +249,13 @@ export class TruckSimEngine {
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     this.renderer.autoClear = false;
-    const initW = Math.max(1, container.clientWidth || window.innerWidth);
-    const initH = Math.max(1, container.clientHeight || window.innerHeight);
+    const initRect = container.getBoundingClientRect();
+    const initW = Math.max(1, Math.round(initRect.width) || container.clientWidth || window.innerWidth);
+    const initH = Math.max(1, Math.round(initRect.height) || container.clientHeight || window.innerHeight);
+    this.viewportW = initW;
+    this.viewportH = initH;
     this.renderer.setSize(initW, initH, false);
+    this.renderer.setViewport(0, 0, initW, initH);
 
     this.renderer.domElement.style.display = 'block';
     this.renderer.domElement.style.width = '100%';
@@ -268,8 +274,8 @@ export class TruckSimEngine {
     this.scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
     pmrem.dispose();
 
-    const w = container.clientWidth || window.innerWidth;
-    const h = container.clientHeight || window.innerHeight;
+    const w = this.viewportW;
+    const h = this.viewportH;
     this.camera = new THREE.PerspectiveCamera(62, w / h, 0.18, 950);
 
     // 4. Live Side Mirrors & Rear-View Backup Camera WebGLRenderTargets
@@ -443,6 +449,9 @@ export class TruckSimEngine {
       this.resizeObserver.observe(container);
     }
 
+    // Re-sync viewport on the next layout frame (fixes Android WebView immersive bar transition)
+    requestAnimationFrame(() => this.handleResize());
+
     this.lastTimeMs = performance.now();
     this.scheduleNextFrame();
   }
@@ -458,12 +467,64 @@ export class TruckSimEngine {
     return { ...this.hudLayoutMetrics };
   }
 
+  private getPortraitFactor(): number {
+    return THREE.MathUtils.clamp((1.0 - this.camera.aspect) / 0.45, 0, 1);
+  }
+
   private layoutMirrorHudQuads(w: number, h: number): void {
     this.mirrorHudCam.right = w;
     this.mirrorHudCam.top = h;
     this.mirrorHudCam.updateProjectionMatrix();
 
-    // Scale side mirrors cleanly by BOTH width and height so they never collide with bottom controls on short landscape phones
+    const isPortrait = h >= w;
+    const border = 3;
+
+    if (isPortrait) {
+      // 9:16 Portrait mobile layout: crisp L & R side mirrors tucked cleanly beneath the 2-row top bar
+      const mw = Math.max(58, Math.min(86, w * 0.19));
+      const mh = Math.min(mw * 1.36, h * 0.165);
+      const adjMw = mh / 1.36;
+      const padX = Math.max(8, Math.min(12, w * 0.022));
+      const topOffset = Math.max(78, Math.min(92, h * 0.115));
+      const cy = h - topOffset - mh * 0.5;
+
+      const leftX = padX + adjMw * 0.5;
+      const rightX = w - padX - adjMw * 0.5;
+
+      this.mirrorHudLeftMesh.position.set(leftX, cy, 1);
+      this.mirrorHudLeftMesh.scale.set(adjMw, mh, 1);
+      this.mirrorHudLeftFrame.position.set(leftX, cy, 0);
+      this.mirrorHudLeftFrame.scale.set(adjMw + border * 2, mh + border * 2, 1);
+
+      this.mirrorHudRightMesh.position.set(rightX, cy, 1);
+      this.mirrorHudRightMesh.scale.set(adjMw, mh, 1);
+      this.mirrorHudRightFrame.position.set(rightX, cy, 0);
+      this.mirrorHudRightFrame.scale.set(adjMw + border * 2, mh + border * 2, 1);
+
+      // Wide-angle 16:9 Rear-View Backup Camera centered cleanly between L & R mirrors
+      const centerAvail = Math.max(110, w - 2 * (padX + adjMw) - 18);
+      const rw = Math.min(centerAvail, Math.max(124, w * 0.45));
+      const rh = rw * 0.5625;
+      const rcy = h - topOffset - rh * 0.5;
+      this.rearHudMesh.position.set(w * 0.5, rcy, 1);
+      this.rearHudMesh.scale.set(rw, rh, 1);
+      this.rearHudGuideMesh.position.set(w * 0.5, rcy, 2);
+      this.rearHudGuideMesh.scale.set(rw, rh, 1);
+      this.rearHudFrame.position.set(w * 0.5, rcy, 0);
+      this.rearHudFrame.scale.set(rw + border * 2, rh + border * 2, 1);
+
+      this.hudLayoutMetrics = {
+        topOffset,
+        padX,
+        mirrorWidth: adjMw,
+        mirrorHeight: mh,
+        rearWidth: rw,
+        rearHeight: rh,
+      };
+      return;
+    }
+
+    // Fallback landscape scaling
     const aspectRatio = 1.42;
     const maxMhByHeight = Math.max(76, h * 0.27);
     const mwByWidth = Math.max(58, Math.min(130, w * 0.105));
@@ -472,7 +533,6 @@ export class TruckSimEngine {
     const padX = Math.max(8, Math.min(14, w * 0.012));
     const topOffset = Math.max(40, Math.min(56, h * 0.11));
     const cy = h - topOffset - mh * 0.5;
-    const border = 3;
 
     const leftX = padX + mw * 0.5;
     const rightX = w - padX - mw * 0.5;
@@ -487,7 +547,6 @@ export class TruckSimEngine {
     this.mirrorHudRightFrame.position.set(rightX, cy, 0);
     this.mirrorHudRightFrame.scale.set(mw + border * 2, mh + border * 2, 1);
 
-    // Wide-angle 16:9 Rear-View Backup Camera monitor centered cleanly between L & R side mirrors
     const maxRhByHeight = Math.max(58, h * 0.21);
     const rwByWidth = Math.max(112, Math.min(230, w * 0.2));
     const rh = Math.min(rwByWidth * 0.5625, maxRhByHeight);
@@ -1501,6 +1560,13 @@ export class TruckSimEngine {
   private tick(): void {
     if (this.disposed) return;
 
+    // Auto-sync WebGL viewport whenever container size settles (Android WebView / dvh / orientation)
+    const cw = Math.round(this.container.clientWidth || window.innerWidth);
+    const ch = Math.round(this.container.clientHeight || window.innerHeight);
+    if (cw > 0 && ch > 0 && (cw !== this.viewportW || ch !== this.viewportH)) {
+      this.handleResize();
+    }
+
     const nowMs = performance.now();
     const dt = Math.min(0.05, Math.max(0.001, (nowMs - this.lastTimeMs) / 1000));
     this.lastTimeMs = nowMs;
@@ -1509,6 +1575,8 @@ export class TruckSimEngine {
     if (this.showroomActive && this.showroom) {
       this.showroom.update(dt, nowMs);
       this.renderer.setRenderTarget(null);
+      this.renderer.setScissorTest(false);
+      this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
       this.renderer.clear();
       this.renderer.render(this.showroom.scene, this.showroom.camera);
       this.scheduleNextFrame();
@@ -1764,8 +1832,10 @@ export class TruckSimEngine {
       this.renderer.setRenderTarget(null);
     }
 
-    // 2. Render Main 3D Viewport
+    // 2. Render Main 3D Viewport (explicitly reset full viewport & scissor for Android WebGL drivers)
     this.renderer.setRenderTarget(null);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
     this.renderer.clear();
     this.renderer.render(this.scene, this.camera);
 
@@ -1780,6 +1850,7 @@ export class TruckSimEngine {
       this.rearHudMesh.visible = rearCamActive;
       this.rearHudGuideMesh.visible = rearCamActive;
 
+      this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
       this.renderer.clearDepth();
       this.renderer.render(this.mirrorHudScene, this.mirrorHudCam);
     }
@@ -1882,65 +1953,69 @@ export class TruckSimEngine {
     this.smoothedFollowHeading = this.physics.heading;
     this.computeRigAnchor(this._followAnchor);
 
+    const pf = this.getPortraitFactor();
+    const distBoost = 1 + pf * 0.42;
+
     if (this.cameraMode === 'cockpit') {
       // Right-hand-drive Volvo FH16 driver eye-level position inside cab
       this._v1.set(0.52, 2.5, -0.76);
       this.truck.cabSuspensionGroup.localToWorld(this._v1);
       this._camPos.copy(this._v1);
 
-      this._v2.set(0.46, 2.28, -24);
+      this._v2.set(0.46, 2.28 - pf * 0.12, -24);
       this.truck.cabSuspensionGroup.localToWorld(this._v2);
       this._camLook.copy(this._v2);
-      this.camera.fov = 68;
+      this.camera.fov = 68 + pf * 14;
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'hood') {
       this._v1.set(0, 3.18, -2.05);
       this.truck.cabSuspensionGroup.localToWorld(this._v1);
       this._camPos.copy(this._v1);
-      this._v2.set(0, 2.55, -26);
+      this._v2.set(0, 2.55 - pf * 0.15, -26);
       this.truck.cabSuspensionGroup.localToWorld(this._v2);
       this._camLook.copy(this._v2);
-      this.camera.fov = 64;
+      this.camera.fov = 64 + pf * 14;
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'side') {
       const rightX = Math.cos(this.physics.heading);
       const rightZ = -Math.sin(this.physics.heading);
       const fwdX = -Math.sin(this.physics.heading);
       const fwdZ = -Math.cos(this.physics.heading);
-      const sideDist = this.physics.trailerAttached ? 14.5 : 10.5;
+      const sideDist = (this.physics.trailerAttached ? 14.5 : 10.5) * distBoost;
       this._camPos.set(
         this._followAnchor.x + rightX * sideDist + fwdX * 1.8,
-        this._followAnchor.y + 1.85,
+        this._followAnchor.y + 1.85 + pf * 0.7,
         this._followAnchor.z + rightZ * sideDist + fwdZ * 1.8
       );
       this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-      this._camLook.copy(this._followAnchor);
-      this.camera.fov = 56;
+      this._camLook.set(this._followAnchor.x, this._followAnchor.y - pf * 0.75, this._followAnchor.z);
+      this.camera.fov = 56 + pf * 15;
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'orbit') {
       const worldYaw = this.smoothedFollowHeading + this.orbitYawOffset;
-      const horiz = Math.cos(this.orbitPitch) * this.orbitDist;
+      const effDist = this.orbitDist * distBoost;
+      const horiz = Math.cos(this.orbitPitch) * effDist;
       this._camPos.set(
         this._followAnchor.x + Math.sin(worldYaw) * horiz,
-        this._followAnchor.y + Math.sin(this.orbitPitch) * this.orbitDist,
+        this._followAnchor.y + Math.sin(this.orbitPitch) * effDist,
         this._followAnchor.z + Math.cos(worldYaw) * horiz
       );
       this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-      this._camLook.copy(this._followAnchor);
-      this.camera.fov = 58;
+      this._camLook.set(this._followAnchor.x, this._followAnchor.y - pf * 0.75, this._followAnchor.z);
+      this.camera.fov = 58 + pf * 15;
       this.camera.updateProjectionMatrix();
     } else {
       const backX = Math.sin(this.physics.heading);
       const backZ = Math.cos(this.physics.heading);
-      const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale;
+      const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale * distBoost;
       this._camPos.set(
         this.physics.x + backX * dist,
-        this.physics.y + (this.physics.trailerAttached ? 6.4 : 4.8),
+        this.physics.y + (this.physics.trailerAttached ? 6.4 : 4.8) * (1 + pf * 0.16),
         this.physics.z + backZ * dist
       );
       this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-      this._camLook.set(this.physics.x, this.physics.y + 2.4, this.physics.z);
-      this.camera.fov = 60;
+      this._camLook.set(this.physics.x, this.physics.y + 2.4 - pf * 1.1, this.physics.z);
+      this.camera.fov = 60 + pf * 15;
       this.camera.updateProjectionMatrix();
     }
     this.camera.position.copy(this._camPos);
@@ -1953,18 +2028,26 @@ export class TruckSimEngine {
       this.camBlendTimer = Math.max(0, this.camBlendTimer - dt);
     }
 
+    const pf = this.getPortraitFactor();
+    const distBoost = 1 + pf * 0.42;
+
     if (!this.isDriving) {
-      // Cinematic Title Showcase Orbit around the Volvo FH16 500
+      // Cinematic Title Showcase Orbit framing the complete Volvo FH16 500 cleanly in the upper window of 9:16 portrait
       this.menuOrbitYaw += dt * 0.22;
-      const r = 13.8;
+      const r = 13.8 + pf * 8.4;
       this._camPos.set(
         this.physics.x + Math.sin(this.menuOrbitYaw) * r,
-        this.physics.y + 4.4 + Math.sin(this.menuOrbitYaw * 0.5) * 0.6,
+        this.physics.y + 4.4 + pf * 1.4 + Math.sin(this.menuOrbitYaw * 0.5) * 0.55,
         this.physics.z + Math.cos(this.menuOrbitYaw) * r
       );
-      this._camLook.set(this.physics.x, this.physics.y + 2.1, this.physics.z + 1.2);
+      this._camLook.set(this.physics.x, this.physics.y + 2.1 - pf * 3.1, this.physics.z + 0.8);
       this.camera.position.copy(this._camPos);
       this.camera.lookAt(this._camLook);
+      const menuFov = 60 + pf * 14;
+      if (Math.abs(this.camera.fov - menuFov) > 0.1) {
+        this.camera.fov = THREE.MathUtils.damp(this.camera.fov, menuFov, 6, dt);
+        this.camera.updateProjectionMatrix();
+      }
       return;
     }
 
@@ -2019,7 +2102,7 @@ export class TruckSimEngine {
       // Compute driver look ray in cab-local space (subtle steering glance when facing forward)
       const forwardWeight = Math.max(0, Math.cos(this.cockpitLookYaw));
       const lookYaw = this.cockpitLookYaw - this.physics.steerNorm * 0.1 * forwardWeight;
-      const lookPitch = this.cockpitLookPitch - 0.014 * forwardWeight;
+      const lookPitch = this.cockpitLookPitch - (0.014 + pf * 0.018) * forwardWeight;
       const cosP = Math.cos(lookPitch);
       const localLookX = -Math.sin(lookYaw) * cosP * 22;
       const localLookY = Math.sin(lookPitch) * 22;
@@ -2039,16 +2122,16 @@ export class TruckSimEngine {
       this.camera.lookAt(this._camLook);
 
       const targetFov = THREE.MathUtils.clamp(
-        68 + this.cockpitFovOffset + Math.min(7, Math.abs(this.physics.speedMs) * 0.24),
-        44,
-        88
+        68 + pf * 14 + this.cockpitFovOffset + Math.min(7, Math.abs(this.physics.speedMs) * 0.24),
+        48,
+        96
       );
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 7, dt);
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'hood') {
       this._v1.set(0, 3.16, -2.02);
       this.truck.cabSuspensionGroup.localToWorld(this._v1);
-      this._v2.set(this.physics.steerNorm * 1.8, 2.45, -24);
+      this._v2.set(this.physics.steerNorm * 1.8, 2.45 - pf * 0.18, -24);
       this.truck.cabSuspensionGroup.localToWorld(this._v2);
 
       if (this.camBlendTimer > 0 && this._camPos.distanceToSquared(this._v1) > 0.0004) {
@@ -2061,7 +2144,7 @@ export class TruckSimEngine {
       this._camLook.lerp(this._v2, 1 - Math.exp(-15 * dt));
       this.camera.lookAt(this._camLook);
 
-      const targetFov = THREE.MathUtils.clamp(64 + this.cockpitFovOffset, 44, 84);
+      const targetFov = THREE.MathUtils.clamp(64 + pf * 14 + this.cockpitFovOffset, 46, 92);
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 7, dt);
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'side') {
@@ -2071,9 +2154,11 @@ export class TruckSimEngine {
       const rightZ = -Math.sin(h);
       const fwdX = -Math.sin(h);
       const fwdZ = -Math.cos(h);
-      const baseSideDist = (this.physics.trailerAttached ? 15.2 : 10.6) * this.chaseZoomScale;
+      const baseSideDist =
+        (this.physics.trailerAttached ? 15.2 : 10.6) * this.chaseZoomScale * distBoost;
       const speedLead = THREE.MathUtils.clamp(this.physics.speedMs * 0.14, -2.0, 3.2);
-      const sideHeight = (this.physics.trailerAttached ? 2.1 : 1.55) * Math.sqrt(this.chaseZoomScale);
+      const sideHeight =
+        (this.physics.trailerAttached ? 2.1 : 1.55) * Math.sqrt(this.chaseZoomScale) + pf * 0.7;
 
       this._v1.set(
         this._followAnchor.x + rightX * baseSideDist + fwdX * (1.8 + speedLead),
@@ -2086,14 +2171,14 @@ export class TruckSimEngine {
       this._camPos.lerp(this._v1, 1 - Math.exp(-blendRate * dt));
       this._v2.set(
         this._followAnchor.x + fwdX * (1.2 + speedLead * 0.45),
-        this._followAnchor.y - 0.15,
+        this._followAnchor.y - 0.15 - pf * 0.85,
         this._followAnchor.z + fwdZ * (1.2 + speedLead * 0.45)
       );
       this._camLook.lerp(this._v2, 1 - Math.exp(-10 * dt));
       this.camera.position.copy(this._camPos);
       this.camera.lookAt(this._camLook);
 
-      const targetFov = 55 + Math.min(7, Math.abs(this.physics.speedMs) * 0.22);
+      const targetFov = 55 + pf * 15 + Math.min(7, Math.abs(this.physics.speedMs) * 0.22);
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 5, dt);
       this.camera.updateProjectionMatrix();
     } else if (this.cameraMode === 'orbit') {
@@ -2112,7 +2197,8 @@ export class TruckSimEngine {
       this.orbitDist = THREE.MathUtils.damp(this.orbitDist, this.targetOrbitDist, 9.5, dt);
 
       const worldYaw = this.smoothedFollowHeading + this.orbitYawOffset;
-      const horiz = Math.cos(this.orbitPitch) * this.orbitDist;
+      const effDist = this.orbitDist * distBoost;
+      const horiz = Math.cos(this.orbitPitch) * effDist;
       const anchorY =
         this.cameraOrbitPreset === 'bottom'
           ? this._followAnchor.y - 0.2
@@ -2120,7 +2206,7 @@ export class TruckSimEngine {
 
       this._v1.set(
         this._followAnchor.x + Math.sin(worldYaw) * horiz,
-        anchorY + Math.sin(this.orbitPitch) * this.orbitDist,
+        anchorY + Math.sin(this.orbitPitch) * effDist,
         this._followAnchor.z + Math.cos(worldYaw) * horiz
       );
       this.clampExteriorCameraSafe(this._v1, this._followAnchor);
@@ -2129,20 +2215,23 @@ export class TruckSimEngine {
       this._camPos.lerp(this._v1, 1 - Math.exp(-posRate * dt));
       this._v2.set(
         this._followAnchor.x,
-        this.cameraOrbitPreset === 'bottom' ? this._followAnchor.y + 0.15 : this._followAnchor.y,
+        (this.cameraOrbitPreset === 'bottom' ? this._followAnchor.y + 0.15 : this._followAnchor.y) -
+          pf * 0.75,
         this._followAnchor.z
       );
       this._camLook.lerp(this._v2, 1 - Math.exp(-14 * dt));
       this.camera.position.copy(this._camPos);
       this.camera.lookAt(this._camLook);
 
-      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 58, 6, dt);
+      this.camera.fov = THREE.MathUtils.damp(this.camera.fov, 58 + pf * 15, 6, dt);
       this.camera.updateProjectionMatrix();
     } else {
-      // Smooth Damped Third-Person Exterior Chase Camera with Zoom & Anti-Clipping
-      const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale;
+      // Smooth Damped Third-Person Exterior Chase Camera framed to keep the complete Volvo FH16 500 above portrait HUD controls
+      const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale * distBoost;
       const height =
-        (this.physics.trailerAttached ? 6.4 : 4.8) * (0.45 + 0.55 * this.chaseZoomScale);
+        (this.physics.trailerAttached ? 6.4 : 4.8) *
+        (0.45 + 0.55 * this.chaseZoomScale) *
+        (1 + pf * 0.16);
 
       this._v1.set(
         this.physics.x + Math.sin(this.smoothedFollowHeading) * dist,
@@ -2155,14 +2244,14 @@ export class TruckSimEngine {
       this._camPos.lerp(this._v1, 1 - Math.exp(-blendRate * dt));
       this._v2.set(
         this.physics.x - Math.sin(this.physics.heading) * 4.5,
-        this.physics.y + 2.4,
+        this.physics.y + 2.4 - pf * 1.15,
         this.physics.z - Math.cos(this.physics.heading) * 4.5
       );
       this._camLook.lerp(this._v2, 1 - Math.exp(-10 * dt));
       this.camera.position.copy(this._camPos);
       this.camera.lookAt(this._camLook);
 
-      const targetFov = 58 + Math.min(10, Math.abs(this.physics.speedMs) * 0.35);
+      const targetFov = 58 + pf * 15 + Math.min(10, Math.abs(this.physics.speedMs) * 0.35);
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, targetFov, 4, dt);
       this.camera.updateProjectionMatrix();
     }
@@ -2488,12 +2577,18 @@ export class TruckSimEngine {
   // ---------------------------------------------------
   private handleResize = (): void => {
     if (this.disposed) return;
-    const w = Math.max(1, this.container.clientWidth || window.innerWidth);
-    const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+    const rect = this.container.getBoundingClientRect();
+    const w = Math.max(1, Math.round(rect.width) || this.container.clientWidth || window.innerWidth);
+    const h = Math.max(1, Math.round(rect.height) || this.container.clientHeight || window.innerHeight);
+    this.viewportW = w;
+    this.viewportH = h;
+    this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     this.showroom?.resize(w, h);
     this.renderer.setSize(w, h, false);
+    this.renderer.setScissorTest(false);
+    this.renderer.setViewport(0, 0, w, h);
     this.layoutMirrorHudQuads(w, h);
   };
 

@@ -102,19 +102,19 @@ export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
   return (
     <div className="flex flex-col items-center select-none shrink-0">
       {/* Subtle Left / Right steering indicator bar above wheel */}
-      <div className="flex items-center gap-1.5 mb-1 px-2 py-0.5 rounded-md bg-[#0b0f17]/82 border border-slate-700/80 text-[9px] sm:text-[10px] font-mono-num text-slate-300">
+      <div className="flex items-center gap-1 mb-1 px-1.5 py-0.5 rounded-md bg-[#0b0f17]/86 border border-slate-700/80 text-[9px] font-mono-num text-slate-300">
         <span className={steerAngleNorm < -0.1 ? 'text-amber-400 font-bold' : 'text-slate-500'}>
-          ◀ L
+          ◀L
         </span>
-        <div className="w-12 sm:w-16 h-1.5 bg-slate-800 rounded-full relative overflow-hidden">
+        <div className="w-12 h-1.5 bg-slate-800 rounded-full relative overflow-hidden">
           <div className="absolute left-1/2 top-0 bottom-0 w-px bg-slate-600" />
           <div
-            className="absolute top-0 bottom-0 w-2.5 sm:w-3 rounded-full bg-amber-400"
+            className="absolute top-0 bottom-0 w-2.5 rounded-full bg-amber-400"
             style={{ left: `calc(${(steerAngleNorm + 1) * 50}% - 5px)` }}
           />
         </div>
         <span className={steerAngleNorm > 0.1 ? 'text-amber-400 font-bold' : 'text-slate-500'}>
-          R ▶
+          R▶
         </span>
       </div>
 
@@ -131,7 +131,7 @@ export const TouchSteeringWheel: React.FC<TouchSteeringWheelProps> = ({
         aria-valuemin={-100}
         aria-valuemax={100}
         aria-valuenow={Math.round(steerAngleNorm * 100)}
-        className={`touch-control relative w-[clamp(96px,26dvh,160px)] h-[clamp(96px,26dvh,160px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${
+        className={`touch-control relative w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${
           dragging ? 'scale-[1.02]' : ''
         } transition-transform duration-100`}
       >

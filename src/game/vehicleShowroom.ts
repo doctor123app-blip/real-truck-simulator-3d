@@ -681,6 +681,10 @@ export class VehicleShowroomController {
     this.onStateChange?.(this.getState());
   }
 
+  private getPortraitFactor(): number {
+    return THREE.MathUtils.clamp((1.0 - this.camera.aspect) / 0.45, 0, 1);
+  }
+
   private computeCameraGoal(outPos: THREE.Vector3, outLook: THREE.Vector3): void {
     const meta = this.getActiveMeta();
     if (this.activeCameraView === 'interior') {
@@ -695,13 +699,16 @@ export class VehicleShowroomController {
       return;
     }
 
-    const horiz = Math.cos(this.pitch) * this.distance;
+    const pf = this.getPortraitFactor();
+    const effectiveDist = this.distance * (1 + pf * 0.48);
+    const horiz = Math.cos(this.pitch) * effectiveDist;
     outPos.set(
       this._targetPos.x + Math.sin(this.yaw) * horiz,
-      this._targetPos.y + Math.sin(this.pitch) * this.distance,
+      this._targetPos.y + Math.sin(this.pitch) * effectiveDist,
       this._targetPos.z + Math.cos(this.yaw) * horiz
     );
     outLook.copy(this._targetPos);
+    outLook.y -= pf * 0.35;
   }
 
   public update(dt: number, nowMs: number): void {
@@ -729,7 +736,11 @@ export class VehicleShowroomController {
     this.camera.position.copy(this._camPos);
     this.camera.lookAt(this._lookAtPos);
 
-    const desiredFov = this.activeCameraView === 'interior' ? this.interiorFov : 48;
+    const pf = this.getPortraitFactor();
+    const desiredFov =
+      this.activeCameraView === 'interior'
+        ? Math.min(92, this.interiorFov + pf * 12)
+        : 48 + pf * 14;
     if (Math.abs(this.camera.fov - desiredFov) > 0.05) {
       this.camera.fov = THREE.MathUtils.damp(this.camera.fov, desiredFov, dampLambda, safeDt);
       this.camera.updateProjectionMatrix();

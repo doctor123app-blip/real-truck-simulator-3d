@@ -165,7 +165,6 @@ export default function App() {
   const [graphicsQuality, setGraphicsQuality] = useState<GraphicsQuality>(() =>
     loadGraphicsQuality()
   );
-  const [isPortraitMobile, setIsPortraitMobile] = useState(false);
 
   const inGameRef = useRef(false);
   const pausedRef = useRef(false);
@@ -217,15 +216,6 @@ export default function App() {
     }
   }, []);
 
-  // Detect narrow portrait mobile to offer a gentle non-blocking rotate hint
-  useEffect(() => {
-    const checkOrient = () => {
-      setIsPortraitMobile(window.innerWidth < 540 && window.innerHeight > window.innerWidth);
-    };
-    checkOrient();
-    window.addEventListener('resize', checkOrient);
-    return () => window.removeEventListener('resize', checkOrient);
-  }, []);
 
   // Mount Three.js WebGL engine once inside isolated container ref
   useEffect(() => {
@@ -557,37 +547,32 @@ export default function App() {
   );
 
   return (
-    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]">
-      {/* Dedicated Isolated WebGL Canvas Container */}
-      <div
-        ref={canvasMountRef}
-        className="absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-0"
-      />
+    <div className="fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]">
+      {/* Full-Screen Responsive Mobile & Tablet Portrait Stage (100vw x 100dvh) */}
+      <div className="portrait-stage">
+        {/* Dedicated Isolated Full-Screen WebGL Canvas Container */}
+        <div
+          ref={canvasMountRef}
+          className="absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-0"
+        />
 
-      {/* Graceful WebGL Context Loss Fallback */}
-      {contextLost && (
-        <div className="fixed inset-0 z-50 bg-[#0b0f17] flex items-center justify-center p-6 text-center">
-          <div className="max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6">
-            <h2 className="font-display text-xl font-bold text-white">Graphics Context Paused</h2>
-            <p className="text-sm text-slate-400 mt-2">
-              The WebGL graphics context was interrupted. Tap reload to restore the 3D engine.
-            </p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm"
-            >
-              Restore Simulator
-            </button>
+        {/* Graceful WebGL Context Loss Fallback */}
+        {contextLost && (
+          <div className="absolute inset-0 z-50 bg-[#0b0f17] flex items-center justify-center p-6 text-center">
+            <div className="max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6">
+              <h2 className="font-display text-xl font-bold text-white">Graphics Context Paused</h2>
+              <p className="text-sm text-slate-400 mt-2">
+                The WebGL graphics context was interrupted. Tap reload to restore the 3D engine.
+              </p>
+              <button
+                onClick={() => window.location.reload()}
+                className="mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm"
+              >
+                Restore Simulator
+              </button>
+            </div>
           </div>
-        </div>
-      )}
-
-      {/* Non-blocking Portrait Orientation Tip for Narrow Phones */}
-      {isPortraitMobile && inGame && (
-        <div className="fixed top-12 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-md bg-amber-500 text-slate-950 text-[11px] font-semibold whitespace-nowrap shadow-lg">
-          Rotate phone to landscape for wide cockpit & pedals
-        </div>
-      )}
+        )}
 
       {/* Title / Mode Selection Overlay, 360° Vehicle Showroom, OR Active Driving HUD */}
       {showroomOpen ? (
@@ -638,6 +623,7 @@ export default function App() {
           onOpenShowroom={handleOpenShowroom}
         />
       )}
+      </div>
     </div>
   );
 }

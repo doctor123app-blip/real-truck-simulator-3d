@@ -6,9 +6,15 @@ interface MinimapHUDProps {
   engine: TruckSimEngine | null;
   telemetry: TruckTelemetry;
   showMirrors: boolean;
+  rearCamActive?: boolean;
 }
 
-export const MinimapHUD: React.FC<MinimapHUDProps> = ({ engine, telemetry, showMirrors }) => {
+export const MinimapHUD: React.FC<MinimapHUDProps> = ({
+  engine,
+  telemetry,
+  showMirrors,
+  rearCamActive = false,
+}) => {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [zoomWide, setZoomWide] = useState(false);
 
@@ -207,40 +213,54 @@ export const MinimapHUD: React.FC<MinimapHUDProps> = ({ engine, telemetry, showM
 
   const pumpDist = Math.round(telemetry.distanceToPumpM);
   const hudMetrics = engine?.getHudLayoutMetrics() ?? {
-    topOffset: 48,
-    padX: 10,
-    mirrorWidth: 82,
-    mirrorHeight: 116,
-    rearWidth: 160,
-    rearHeight: 90,
+    topOffset: 82,
+    padX: 8,
+    mirrorWidth: 72,
+    mirrorHeight: 98,
+    rearWidth: 164,
+    rearHeight: 92,
   };
-  const leftPos = showMirrors
-    ? Math.round(hudMetrics.padX + hudMetrics.mirrorWidth + 10)
-    : Math.round(hudMetrics.padX);
-  const topPos = Math.round(hudMetrics.topOffset);
+
+  // In 9:16 portrait: center GPS cleanly between L & R mirrors; when Rear Backup Camera occupies center, dock GPS neatly under Left Mirror
+  const dockUnderLeftMirror = rearCamActive;
+  const topPos = dockUnderLeftMirror
+    ? Math.round(hudMetrics.topOffset + (showMirrors ? hudMetrics.mirrorHeight + 8 : 0))
+    : Math.round(hudMetrics.topOffset);
+
+  const posStyle: React.CSSProperties = dockUnderLeftMirror
+    ? {
+        top: `${topPos}px`,
+        left: `${Math.round(hudMetrics.padX)}px`,
+      }
+    : {
+        top: `${topPos}px`,
+        left: '50%',
+        transform: 'translateX(-50%)',
+      };
 
   return (
     <button
       type="button"
       onClick={() => setZoomWide((z) => !z)}
       title="Tap to toggle Close / Wide GPS zoom"
-      style={{
-        top: `calc(${topPos}px + env(safe-area-inset-top))`,
-        left: `calc(${leftPos}px + env(safe-area-inset-left))`,
-      }}
-      className="pointer-events-auto touch-control fixed z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all"
+      style={posStyle}
+      className="pointer-events-auto touch-control absolute z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all"
     >
       <canvas
         ref={canvasRef}
         width={156}
         height={138}
-        className="w-[clamp(78px,12.5vw,130px)] h-[clamp(62px,18dvh,112px)] block"
+        className={
+          dockUnderLeftMirror
+            ? 'w-[86px] h-[68px] block'
+            : 'w-[126px] h-[84px] block'
+        }
       />
-      <div className="px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px] font-mono-num">
+      <div className="px-1.5 py-0.5 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1 text-[9px] font-mono-num">
         <span className="text-emerald-400 font-bold">
           FUEL {pumpDist < 999 ? `${pumpDist}m` : `${(pumpDist / 1000).toFixed(1)}k`}
         </span>
-        <span className="text-slate-400">{zoomWide ? 'WIDE' : 'ZOOM'}</span>
+        <span className="text-slate-400">{zoomWide ? 'WIDE' : 'GPS'}</span>
       </div>
     </button>
   );

@@ -104,47 +104,36 @@ export const MainMenu: React.FC<MainMenuProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/65 to-transparent">
+    <div className="absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96">
       {/* Top Bar */}
-      <div className="flex items-center justify-between gap-2 sm:gap-4 shrink-0 min-w-0">
+      <div className="flex items-center justify-between gap-2 shrink-0 min-w-0 w-full max-w-2xl mx-auto">
         <div className="min-w-0">
-          <h1 className="font-display text-lg sm:text-3xl font-bold tracking-tight text-white truncate">
+          <h1 className="font-display text-base sm:text-2xl font-bold tracking-tight text-white truncate">
             REAL TRUCK SIMULATOR 3D
           </h1>
-          <div className="flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 truncate">
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-300 truncate">
             <span>Volvo FH16 500</span>
             <span aria-hidden="true">·</span>
-            <span className="truncate">NH-3 Himalayan Career &amp; Cargo</span>
-            <span className="hidden md:inline" aria-hidden="true">·</span>
-            <span className="hidden md:inline">
-              {preferredTransmission === 'manual' ? '10-Speed Manual' : 'I-Shift Automatic'}
-            </span>
+            <span className="truncate">NH-3 Himalayan Career</span>
           </div>
         </div>
 
         {/* Career Summary Line */}
-        <div className="flex items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs bg-[#0b0f17]/88 border border-slate-700/80 rounded-xl px-2.5 sm:px-4 py-1.5 shrink-0">
+        <div className="flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0">
           <div>
-            <div className="text-[10px] text-slate-400">Rank</div>
+            <div className="text-[9px] text-slate-400">Rank</div>
             <div className="font-display font-semibold text-white">{career.rank}</div>
           </div>
           <div className="h-5 w-px bg-slate-700" />
           <div>
-            <div className="text-[10px] text-slate-400">Balance</div>
+            <div className="text-[9px] text-slate-400">Balance</div>
             <div className="font-mono-num font-bold text-amber-400">
               ₹{career.cash.toLocaleString('en-IN')}
             </div>
           </div>
           <div className="h-5 w-px bg-slate-700 hidden sm:block" />
           <div className="hidden sm:block">
-            <div className="text-[10px] text-slate-400">Fuel Spent</div>
-            <div className="font-mono-num font-semibold text-orange-300">
-              ₹{career.totalFuelSpent.toLocaleString('en-IN')}
-            </div>
-          </div>
-          <div className="h-5 w-px bg-slate-700 hidden md:block" />
-          <div className="hidden md:block">
-            <div className="text-[10px] text-slate-400">Distance</div>
+            <div className="text-[9px] text-slate-400">Distance</div>
             <div className="font-mono-num font-semibold text-slate-100">
               {career.totalKm.toFixed(1)} km
             </div>
@@ -152,10 +141,13 @@ export const MainMenu: React.FC<MainMenuProps> = ({
         </div>
       </div>
 
-      {/* Main Left-Aligned Landscape Control Deck (Leaves Right 3D Volvo Showcase Clear!) */}
-      <div className="flex-1 min-h-0 flex flex-col justify-center w-full max-w-xl overflow-hidden">
+      {/* Open Upper-Middle Showcase Window — Shows Complete 3D Blue Volvo FH16 500 Unobstructed */}
+      <div className="flex-1 min-h-[110px] pointer-events-none" />
+
+      {/* Bottom-Docked Portrait Career, Cargo & Setup Sheet */}
+      <div className="w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0">
         {/* 4 Playable Mode Tabs */}
-        <div className="grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl mb-2 shrink-0">
+        <div className="grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl mb-1.5 shrink-0">
           {(
             [
               { id: 'career', label: 'Career', icon: Briefcase },
@@ -170,21 +162,21 @@ export const MainMenu: React.FC<MainMenuProps> = ({
               <button
                 key={m.id}
                 onClick={() => setSelectedTab(m.id)}
-                className={`touch-control flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
+                className={`touch-control flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${
                   active
                     ? 'bg-amber-500 text-slate-950'
                     : 'text-slate-300 hover:bg-slate-800 hover:text-white'
                 }`}
               >
                 <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{m.label}</span>
+                <span className="truncate">{m.label}</span>
               </button>
             );
           })}
         </div>
 
         {/* Mode Detail Panel — Internal Scrollable Content + Pinned Launch Buttons */}
-        <div className="min-h-0 flex-1 max-h-full bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden">
+        <div className="min-h-0 flex-1 bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2.5 sm:p-3.5 shadow-2xl flex flex-col gap-2 overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2.5">
           {selectedTab === 'free' && (
             <div>
@@ -543,13 +535,6 @@ export const MainMenu: React.FC<MainMenuProps> = ({
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Footer note */}
-      <div className="hidden sm:flex text-[10px] sm:text-[11px] text-slate-400 items-center justify-between gap-2 shrink-0 truncate">
-        <span className="truncate">
-          10-Speed Gearbox &amp; Clutch · IndianOil Diesel Billing · Keys: WASD, C Clutch, E/Q Shift, I Engine, R Reverse
-        </span>
       </div>
     </div>
   );

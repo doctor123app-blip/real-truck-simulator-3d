@@ -12624,7 +12624,7 @@ var require_react_jsx_runtime_production = /* @__PURE__ */ __commonJSMin(((expor
 var import_jsx_runtime = (/* @__PURE__ */ __commonJSMin(((exports, module) => {
 	module.exports = require_react_jsx_runtime_production();
 })))();
-var MinimapHUD = ({ engine, telemetry, showMirrors }) => {
+var MinimapHUD = ({ engine, telemetry, showMirrors, rearCamActive = false }) => {
 	const canvasRef = (0, import_react.useRef)(null);
 	const [zoomWide, setZoomWide] = (0, import_react.useState)(false);
 	(0, import_react.useEffect)(() => {
@@ -12781,37 +12781,42 @@ var MinimapHUD = ({ engine, telemetry, showMirrors }) => {
 	]);
 	const pumpDist = Math.round(telemetry.distanceToPumpM);
 	const hudMetrics = engine?.getHudLayoutMetrics() ?? {
-		topOffset: 48,
-		padX: 10,
-		mirrorWidth: 82,
-		mirrorHeight: 116,
-		rearWidth: 160,
-		rearHeight: 90
+		topOffset: 82,
+		padX: 8,
+		mirrorWidth: 72,
+		mirrorHeight: 98,
+		rearWidth: 164,
+		rearHeight: 92
 	};
-	const leftPos = showMirrors ? Math.round(hudMetrics.padX + hudMetrics.mirrorWidth + 10) : Math.round(hudMetrics.padX);
-	const topPos = Math.round(hudMetrics.topOffset);
+	const dockUnderLeftMirror = rearCamActive;
+	const topPos = dockUnderLeftMirror ? Math.round(hudMetrics.topOffset + (showMirrors ? hudMetrics.mirrorHeight + 8 : 0)) : Math.round(hudMetrics.topOffset);
+	const posStyle = dockUnderLeftMirror ? {
+		top: `${topPos}px`,
+		left: `${Math.round(hudMetrics.padX)}px`
+	} : {
+		top: `${topPos}px`,
+		left: "50%",
+		transform: "translateX(-50%)"
+	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 		type: "button",
 		onClick: () => setZoomWide((z) => !z),
 		title: "Tap to toggle Close / Wide GPS zoom",
-		style: {
-			top: `calc(${topPos}px + env(safe-area-inset-top))`,
-			left: `calc(${leftPos}px + env(safe-area-inset-left))`
-		},
-		className: "pointer-events-auto touch-control fixed z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all",
+		style: posStyle,
+		className: "pointer-events-auto touch-control absolute z-20 flex flex-col overflow-hidden rounded-xl bg-[#0b0f17]/92 border border-slate-700/90 shadow-2xl transition-all",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("canvas", {
 			ref: canvasRef,
 			width: 156,
 			height: 138,
-			className: "w-[clamp(78px,12.5vw,130px)] h-[clamp(62px,18dvh,112px)] block"
+			className: dockUnderLeftMirror ? "w-[86px] h-[68px] block" : "w-[126px] h-[84px] block"
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "px-1.5 sm:px-2 py-0.5 sm:py-1 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1.5 text-[9px] sm:text-[10px] font-mono-num",
+			className: "px-1.5 py-0.5 bg-[#0d1524] border-t border-slate-800 flex items-center justify-between gap-1 text-[9px] font-mono-num",
 			children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
 				className: "text-emerald-400 font-bold",
 				children: ["FUEL ", pumpDist < 999 ? `${pumpDist}m` : `${(pumpDist / 1e3).toFixed(1)}k`]
 			}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 				className: "text-slate-400",
-				children: zoomWide ? "WIDE" : "ZOOM"
+				children: zoomWide ? "WIDE" : "GPS"
 			})]
 		})]
 	});
@@ -12895,22 +12900,22 @@ var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 		className: "flex flex-col items-center select-none shrink-0",
 		children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-			className: "flex items-center gap-1.5 mb-1 px-2 py-0.5 rounded-md bg-[#0b0f17]/82 border border-slate-700/80 text-[9px] sm:text-[10px] font-mono-num text-slate-300",
+			className: "flex items-center gap-1 mb-1 px-1.5 py-0.5 rounded-md bg-[#0b0f17]/86 border border-slate-700/80 text-[9px] font-mono-num text-slate-300",
 			children: [
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: steerAngleNorm < -.1 ? "text-amber-400 font-bold" : "text-slate-500",
-					children: "◀ L"
+					children: "◀L"
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "w-12 sm:w-16 h-1.5 bg-slate-800 rounded-full relative overflow-hidden",
+					className: "w-12 h-1.5 bg-slate-800 rounded-full relative overflow-hidden",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "absolute left-1/2 top-0 bottom-0 w-px bg-slate-600" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-						className: "absolute top-0 bottom-0 w-2.5 sm:w-3 rounded-full bg-amber-400",
+						className: "absolute top-0 bottom-0 w-2.5 rounded-full bg-amber-400",
 						style: { left: `calc(${(steerAngleNorm + 1) * 50}% - 5px)` }
 					})]
 				}),
 				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 					className: steerAngleNorm > .1 ? "text-amber-400 font-bold" : "text-slate-500",
-					children: "R ▶"
+					children: "R▶"
 				})
 			]
 		}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
@@ -12925,7 +12930,7 @@ var TouchSteeringWheel = ({ steerAngleNorm, onSteerAxis }) => {
 			"aria-valuemin": -100,
 			"aria-valuemax": 100,
 			"aria-valuenow": Math.round(steerAngleNorm * 100),
-			className: `touch-control relative w-[clamp(96px,26dvh,160px)] h-[clamp(96px,26dvh,160px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${dragging ? "scale-[1.02]" : ""} transition-transform duration-100`,
+			className: `touch-control relative w-[clamp(96px,min(33vw,17dvh),144px)] h-[clamp(96px,min(33vw,17dvh),144px)] rounded-full flex items-center justify-center cursor-grab active:cursor-grabbing ${dragging ? "scale-[1.02]" : ""} transition-transform duration-100`,
 			children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("svg", {
 				viewBox: "0 0 180 180",
 				className: "w-full h-full drop-shadow-2xl",
@@ -13215,151 +13220,126 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 	const leftIndOn = (telemetry.lights.leftIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
 	const rightIndOn = (telemetry.lights.rightIndicator || telemetry.lights.hazards) && telemetry.indicatorBlinkOn;
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-10 pointer-events-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+		className: "absolute inset-0 w-full h-full overflow-hidden z-10 pointer-events-none flex flex-col justify-between pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				ref: camGestureRef,
 				"aria-label": "360-degree camera swipe and pinch zoom area",
-				className: "fixed inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing",
+				className: "absolute inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing",
 				onPointerDown: handleCamPointerDown,
 				onPointerMove: handleCamPointerMove,
 				onPointerUp: handleCamPointerEnd,
 				onPointerCancel: handleCamPointerEnd
 			}),
 			telemetry.collisionFlash > .05 && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed inset-0 z-20 pointer-events-none border-4 border-red-500/80",
+				className: "absolute inset-0 z-20 pointer-events-none border-4 border-red-500/80",
 				style: { opacity: telemetry.collisionFlash * .75 }
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "relative z-10 pointer-events-auto w-full max-w-full flex items-center justify-between gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 bg-[#0b0f17]/90 border-b border-slate-800/90 shrink-0",
+				className: "relative z-10 pointer-events-auto w-full flex flex-col gap-1 px-2 pt-1.5 pb-1 bg-[#0b0f17]/92 border-b border-slate-800/90 shrink-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1",
-					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-						onClick: onReturnToMenu,
-						title: "Main Menu",
-						className: "touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
-						children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(House, { className: "w-3.5 h-3.5 sm:w-4 sm:h-4" })
-					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "min-w-0 flex-1",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1.5 text-[11px] sm:text-xs font-display font-semibold text-white truncate",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "truncate",
-									children: telemetry.zoneName
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-slate-500 hidden md:inline",
-									children: "·"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "font-mono-num text-[11px] text-slate-300 hidden md:inline shrink-0",
-									children: formatTime(telemetry.timeOfDay)
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-slate-500 hidden lg:inline",
-									children: "·"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-mono-num text-[11px] text-slate-400 hidden lg:inline shrink-0",
-									children: [
-										"Grade ",
-										telemetry.slopePct >= 0 ? "+" : "",
-										telemetry.slopePct.toFixed(1),
-										"%"
-									]
-								})
-							]
-						}), telemetry.mission.active ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-center gap-1.5 text-[10px] sm:text-[11px] text-amber-300 truncate leading-tight",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "truncate font-medium",
-									children: telemetry.mission.checkpointHint
-								}),
-								telemetry.mission.distanceRemainingM > 0 && (telemetry.mission.stage === "delivering" || telemetry.mission.stage === "ready_to_unload" || telemetry.mission.stage === "returning" || gameMode === "parking") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "font-mono-num text-white shrink-0",
-									children: telemetry.mission.distanceRemainingM >= 1e3 ? `${(telemetry.mission.distanceRemainingM / 1e3).toFixed(2)} km` : `${Math.round(telemetry.mission.distanceRemainingM)} m`
-								}),
-								gameMode === "parking" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-mono-num text-emerald-400 shrink-0",
-									children: [
-										"Align ",
-										telemetry.mission.parkingAlignment,
-										"%"
-									]
-								}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "font-mono-num text-emerald-400 shrink-0 hidden sm:inline",
-									children: [
-										"Cargo ",
-										Math.round(telemetry.mission.cargoIntegrity),
-										"%"
-									]
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "font-mono-num text-slate-300 shrink-0",
-									children: formatCountdown(telemetry.mission.timeRemainingSec)
-								})] })
-							]
-						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "text-[10px] sm:text-[11px] text-slate-400 truncate leading-tight",
-							children: [
-								"Volvo FH16 500 ",
-								isManual ? "10-Spd" : "Auto",
-								" · ",
-								telemetry.odometerKm.toFixed(1),
-								" km"
-							]
-						})]
-					})]
-				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-1 shrink-0 max-w-[68%] overflow-x-auto no-scrollbar",
+					className: "flex items-center justify-between gap-1.5 min-w-0",
 					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onReturnToMenu,
+							title: "Main Menu",
+							className: "touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(House, { className: "w-3.5 h-3.5" })
+						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "hidden xl:flex items-center gap-1.5 px-2 h-8 rounded-lg bg-slate-900 border border-slate-700/80 text-[11px] font-mono-num shrink-0",
+							className: "min-w-0 flex-1",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-1.5 text-[11px] font-display font-semibold text-white truncate leading-tight",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "truncate",
+										children: telemetry.zoneName
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-slate-500",
+										children: "·"
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono-num text-[10px] text-slate-300 shrink-0",
+										children: formatTime(telemetry.timeOfDay)
+									})
+								]
+							}), telemetry.mission.active ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "flex items-center gap-1.5 text-[10px] text-amber-300 truncate leading-tight",
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "truncate font-medium",
+										children: telemetry.mission.checkpointHint
+									}),
+									telemetry.mission.distanceRemainingM > 0 && (telemetry.mission.stage === "delivering" || telemetry.mission.stage === "ready_to_unload" || telemetry.mission.stage === "returning" || gameMode === "parking") && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono-num text-white shrink-0",
+										children: telemetry.mission.distanceRemainingM >= 1e3 ? `${(telemetry.mission.distanceRemainingM / 1e3).toFixed(1)}km` : `${Math.round(telemetry.mission.distanceRemainingM)}m`
+									}),
+									gameMode === "parking" ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: "font-mono-num text-emerald-400 shrink-0",
+										children: [telemetry.mission.parkingAlignment, "%"]
+									}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono-num text-slate-300 shrink-0",
+										children: formatCountdown(telemetry.mission.timeRemainingSec)
+									})
+								]
+							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "text-[10px] text-slate-400 truncate leading-tight",
+								children: [
+									"Volvo FH16 500 · ",
+									telemetry.odometerKm.toFixed(1),
+									" km · Grade",
+									" ",
+									telemetry.slopePct >= 0 ? "+" : "",
+									telemetry.slopePct.toFixed(0),
+									"%"
+								]
+							})]
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1 shrink-0",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: "text-amber-400 font-bold",
+									className: "px-1.5 h-7 rounded-md bg-slate-900 border border-slate-700/80 flex items-center text-[10px] font-mono-num font-bold text-amber-400",
 									children: ["₹", telemetry.playerCash.toLocaleString("en-IN")]
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-slate-600",
-									children: "|"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: onToggleMute,
+									title: "Toggle Audio",
+									className: "touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200",
+									children: muted ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "w-3.5 h-3.5 text-red-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "w-3.5 h-3.5" })
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-									className: telemetry.truckDamagePct > 35 ? "text-red-400 font-bold" : "text-slate-300",
-									children: [
-										"DMG ",
-										Math.round(telemetry.truckDamagePct),
-										"%"
-									]
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: onTogglePause,
+									title: "Pause",
+									className: "touch-control flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200",
+									children: paused ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5 text-emerald-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-3.5 h-3.5" })
 								})
 							]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						})
+					]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "grid grid-cols-9 gap-1 w-full",
+					children: [
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => engine?.toggleEngine(),
 							title: "Start / Stop Engine (I)",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-semibold whitespace-nowrap shrink-0 ${telemetry.engineOn ? "bg-emerald-600 text-white" : "bg-red-700 text-white hover:bg-red-600"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Power, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden md:inline",
-								children: telemetry.engineOn ? "ENG" : "OFF"
-							})]
+							className: `touch-control h-7 rounded-md flex items-center justify-center gap-0.5 text-[10px] font-bold ${telemetry.engineOn ? "bg-emerald-600 text-white" : "bg-red-700 text-white hover:bg-red-600"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Power, { className: "w-3.5 h-3.5" })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => engine?.cycleCamera(),
-							title: "Switch Camera (V)",
-							className: "touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-medium text-slate-100 whitespace-nowrap shrink-0",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera$1, { className: "w-3.5 h-3.5 text-amber-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden md:inline",
-								children: {
-									cockpit: "Cockpit",
-									chase: "Chase",
-									side: "Side",
-									orbit: "360°",
-									hood: "Hood"
-								}[telemetry.cameraMode]
-							})]
+							title: `Camera: ${{
+								cockpit: "Cockpit",
+								chase: "Chase",
+								side: "Side",
+								orbit: "360°",
+								hood: "Hood"
+							}[telemetry.cameraMode]} (V)`,
+							className: "touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-[9px] font-semibold text-slate-100 flex items-center justify-center gap-0.5 px-1",
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Camera$1, { className: "w-3.5 h-3.5 text-amber-400 shrink-0" })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => {
 								setShowCamPanel((v) => {
 									const next = !v;
@@ -13368,53 +13348,32 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 								});
 							},
 							title: "360° Camera Angles & Zoom",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${showCamPanel ? "bg-amber-500 text-slate-950 font-semibold" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Rotate3d, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden lg:inline",
-								children: "360°"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: onToggleMirrors,
-							title: "Toggle Live Side Mirrors (M)",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${mirrorsActive ? "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden xl:inline",
-								children: "Mirrors"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: onToggleRearCam,
-							title: "Toggle Live Rear Backup Camera (B)",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${rearCamActive ? isReverse ? "bg-amber-500 text-slate-950 font-semibold" : "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Video, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden xl:inline",
-								children: "Rear"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => setShowMinimap((m) => !m),
-							title: "Toggle GPS Minimap",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${showMinimap ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Map$1, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden xl:inline",
-								children: "Map"
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => engine?.cycleHeadlights(),
-							title: "Headlights Off / Low / High (L)",
-							className: `touch-control flex items-center gap-1 h-7 sm:h-8 px-1.5 sm:px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${telemetry.lights.headlights === 2 ? "bg-blue-600 text-white" : telemetry.lights.headlights === 1 ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lightbulb, { className: "w-3.5 h-3.5" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden lg:inline",
-								children: telemetry.lights.headlights === 2 ? "High" : telemetry.lights.headlights === 1 ? "Low" : "Off"
-							})]
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${showCamPanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Rotate3d, { className: "w-3.5 h-3.5" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: () => engine?.toggleWipers(),
-							title: "Windshield Wipers (K)",
-							className: `touch-control hidden md:flex items-center h-7 sm:h-8 px-2 rounded-lg text-[11px] font-medium whitespace-nowrap shrink-0 ${telemetry.lights.wipers ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-							children: "Wipers"
+							onClick: onToggleMirrors,
+							title: "Toggle Live Side Mirrors (M)",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${mirrorsActive ? "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Eye, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: onToggleRearCam,
+							title: "Toggle Live Rear Backup Camera (B)",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${rearCamActive ? isReverse ? "bg-amber-500 text-slate-950" : "bg-sky-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Video, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => setShowMinimap((m) => !m),
+							title: "Toggle GPS Minimap",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${showMinimap ? "bg-emerald-600 text-white" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Map$1, { className: "w-3.5 h-3.5" })
+						}),
+						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							onClick: () => engine?.cycleHeadlights(),
+							title: "Headlights Off / Low / High (L)",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${telemetry.lights.headlights === 2 ? "bg-blue-600 text-white" : telemetry.lights.headlights === 1 ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Lightbulb, { className: "w-3.5 h-3.5" })
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 							onClick: () => {
@@ -13424,33 +13383,23 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									return next;
 								});
 							},
-							title: "Weather, Time & Graphics",
-							className: `touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg shrink-0 ${showEnvPanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
+							title: "Weather, Time, Wipers & Graphics",
+							className: `touch-control h-7 rounded-md flex items-center justify-center ${showEnvPanel ? "bg-amber-500 text-slate-950" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
 							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(SlidersHorizontal, { className: "w-3.5 h-3.5" })
 						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: () => engine?.resetTruckOnRoad(),
-							title: "Reset Truck to Road",
-							className: "touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
-							children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "w-3.5 h-3.5" })
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: handleToggleFullscreen,
-							title: isFullscreen ? "Exit Full Screen" : "Full Screen",
-							className: "touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
-							children: isFullscreen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3.5 h-3.5 text-amber-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3.5 h-3.5" })
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: onToggleMute,
-							title: "Toggle Audio",
-							className: "touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
-							children: muted ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VolumeX, { className: "w-3.5 h-3.5 text-red-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Volume2, { className: "w-3.5 h-3.5" })
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: onTogglePause,
-							title: "Pause",
-							className: "touch-control flex items-center justify-center w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 shrink-0",
-							children: paused ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Play, { className: "w-3.5 h-3.5 text-emerald-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Pause, { className: "w-3.5 h-3.5" })
+						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-2 gap-0.5",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								onClick: () => engine?.resetTruckOnRoad(),
+								title: "Reset Truck to Road",
+								className: "touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center",
+								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(RotateCcw, { className: "w-3 h-3" })
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								onClick: handleToggleFullscreen,
+								title: isFullscreen ? "Exit Full Screen" : "Full Screen",
+								className: "touch-control h-7 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center",
+								children: isFullscreen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minimize2, { className: "w-3 h-3 text-amber-400" }) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Maximize2, { className: "w-3 h-3" })
+							})]
 						})
 					]
 				})]
@@ -13458,13 +13407,14 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 			showMinimap && /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MinimapHUD, {
 				engine,
 				telemetry,
-				showMirrors: mirrorsActive
+				showMirrors: mirrorsActive,
+				rearCamActive
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start pt-1 px-2 sm:px-3 pointer-events-none overflow-hidden",
+				className: "relative z-10 flex-1 min-h-0 flex flex-col items-center justify-start pt-1 px-2 pointer-events-none overflow-hidden",
 				children: [
 					mirrorsActive && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "w-full flex items-center justify-between px-0.5 text-[9px] sm:text-[10px] font-mono-num text-slate-300/90 shrink-0",
+						className: "w-full flex items-center justify-between px-0.5 text-[9px] font-mono-num text-slate-300/90 shrink-0",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 							className: "bg-[#0b0f17]/80 px-1.5 py-0.5 rounded",
 							children: "L MIRROR"
@@ -13473,6 +13423,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							children: "R MIRROR"
 						})]
 					}),
+					/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-[104px] shrink-0" }),
 					showCamPanel && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "pointer-events-auto mt-1 w-full max-w-lg max-h-[calc(100dvh-160px)] overflow-y-auto bg-[#0b0f17]/95 border border-slate-700 rounded-xl p-2.5 sm:p-3 shadow-2xl text-xs",
 						children: [
@@ -13609,7 +13560,6 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							})
 						]
 					}),
-					rearCamActive && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-[19vh] max-h-40 shrink-0" }),
 					telemetry.sharpTurnWarning && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "mt-1 px-3.5 py-1.5 rounded-lg border-2 bg-amber-400 border-slate-950 text-slate-950 flex items-center gap-2 shadow-xl text-xs font-display font-bold tracking-wide",
 						children: [
@@ -14020,43 +13970,221 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 									}, q.id))
 								})]
 							}),
-							gameMode === "free" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "mt-3 pt-2.5 border-t border-slate-800 flex justify-end",
-								children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "mt-2.5 pt-2 border-t border-slate-800 flex items-center justify-between gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: () => engine?.toggleWipers(),
+									className: `touch-control px-3 py-1.5 rounded-md font-medium ${telemetry.lights.wipers ? "bg-emerald-600 text-white" : "bg-slate-800 hover:bg-slate-700 text-slate-200"}`,
+									children: telemetry.lights.wipers ? "Wipers: ON" : "Wipers: OFF"
+								}), gameMode === "free" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: () => engine?.toggleTrailerAttached(),
 									className: "touch-control px-3 py-1.5 rounded-md bg-slate-800 hover:bg-slate-700 text-slate-200 font-medium",
 									children: telemetry.trailerAttached ? "Detach Trailer" : "Attach Trailer"
-								})
+								})]
 							})
 						]
 					})
 				]
 			}),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "relative z-10 pointer-events-none w-full max-w-full flex items-end justify-between gap-1.5 sm:gap-2.5 px-2 sm:px-4 pb-2 sm:pb-3 shrink-0",
-				children: [
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex flex-col items-start gap-1 sm:gap-1.5 shrink-0",
+				className: "relative z-10 pointer-events-none w-full max-w-full flex flex-col gap-1.5 px-2 pb-2 pt-1 bg-gradient-to-t from-[#060a12]/90 via-[#060a12]/50 to-transparent shrink-0",
+				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "pointer-events-auto grid grid-cols-12 gap-1.5 items-stretch w-full max-w-2xl mx-auto",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "col-span-7 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl px-2 py-1.5 shadow-xl flex flex-col justify-between gap-1 overflow-hidden",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center justify-between gap-1.5",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex items-baseline gap-1 shrink-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "font-mono-num text-xl font-bold leading-none text-white",
+										children: Math.round(telemetry.speedKmh)
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[8px] text-slate-400 font-semibold",
+										children: "KM/H"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 min-w-0",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center justify-between text-[8px] font-mono-num leading-none mb-0.5",
+										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: "text-slate-400",
+											children: "RPM"
+										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+											className: rpmHigh ? "text-red-400 font-bold" : "text-amber-400",
+											children: Math.round(telemetry.rpm)
+										})]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: "h-1.5 bg-slate-800 rounded overflow-hidden",
+										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+											className: `h-full transition-all duration-75 ${rpmHigh ? "bg-red-500" : "bg-amber-400"}`,
+											style: { width: `${rpmPct}%` }
+										})
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: () => setHudCollapsed((c) => !c),
+									title: hudCollapsed ? "Show Gauges" : "Compact Gauges",
+									className: "touch-control w-5 h-5 rounded bg-slate-800/90 text-slate-400 hover:text-white flex items-center justify-center shrink-0",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gauge, { className: "w-3 h-3" })
+								})
+							]
+						}), !hudCollapsed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-3 gap-1.5 pt-1 border-t border-slate-800/90 text-[8px] font-mono-num",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex justify-between leading-none",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-slate-400",
+										children: telemetry.isRefueling ? "FILL" : "FUEL"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: telemetry.isRefueling ? "text-emerald-300 font-bold" : telemetry.fuelPct < 20 ? "text-red-400 font-bold" : "text-emerald-400",
+										children: [Math.round(telemetry.fuelLitersRemaining), "L"]
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: `h-full ${telemetry.fuelPct < 20 ? "bg-red-500" : "bg-emerald-500"}`,
+										style: { width: `${telemetry.fuelPct}%` }
+									})
+								})] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex justify-between leading-none",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-slate-400",
+										children: "TMP"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: telemetry.engineTempC > 99 ? "text-red-400 font-bold" : "text-amber-300",
+										children: [Math.round(telemetry.engineTempC), "°"]
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: `h-full ${telemetry.engineTempC > 99 ? "bg-red-500" : "bg-amber-400"}`,
+										style: { width: `${Math.min(100, Math.max(8, (telemetry.engineTempC - 55) / 60 * 100))}%` }
+									})
+								})] }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex justify-between leading-none",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-slate-400",
+										children: "AIR"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
+										className: telemetry.airPressureBar < 6 ? "text-red-400" : "text-sky-400",
+										children: [telemetry.airPressureBar.toFixed(1), "B"]
+									})]
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+									className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+										className: `h-full ${telemetry.airPressureBar < 6 ? "bg-red-500" : "bg-sky-400"}`,
+										style: { width: `${Math.min(100, telemetry.airPressureBar / 10 * 100)}%` }
+									})
+								})] })
+							]
+						})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "col-span-5 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl p-1 shadow-xl flex flex-col justify-between gap-1",
+						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "grid grid-cols-3 gap-1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: onToggleTransmission,
+									title: "Switch 10-Speed Manual / Auto (G)",
+									className: `touch-control h-6 px-1 rounded-md text-[8px] font-display font-bold tracking-wide transition-colors ${isManual ? "bg-amber-500 text-slate-950" : "bg-sky-600 text-white"}`,
+									children: isManual ? "10-SPD" : "AUTO"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: () => onSetGear(0),
+									title: "Neutral (N)",
+									className: `touch-control h-6 px-1 rounded-md text-[10px] font-mono-num font-bold transition-colors ${isNeutral ? "bg-slate-200 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
+									children: "N"
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: () => engine?.toggleReverse(),
+									"aria-label": "Toggle Reverse",
+									title: "Reverse (R)",
+									className: `touch-control h-6 px-1 rounded-md text-[10px] font-mono-num font-bold transition-colors ${isReverse ? "bg-red-600 text-white" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
+									children: isReverse ? "REV" : "R"
+								})
+							]
+						}), isManual ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "flex items-center gap-1",
+							children: [
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: onShiftDown,
+									"aria-label": "Shift Gear Down",
+									title: "Downshift (Q)",
+									className: `touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "down" ? "bg-amber-500/20 border-amber-400 text-amber-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "w-4 h-4" })
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "flex-1 min-w-0 h-8 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-0.5",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "flex items-center gap-0.5 leading-none",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: `font-mono-num text-sm font-bold ${isReverse ? "text-red-400" : isNeutral ? "text-slate-300" : "text-amber-400"}`,
+												children: telemetry.gearLabel
+											}),
+											telemetry.shiftHint === "up" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-[9px] font-bold text-emerald-400",
+												children: "▲"
+											}),
+											telemetry.shiftHint === "down" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+												className: "text-[9px] font-bold text-amber-300",
+												children: "▼"
+											})
+										]
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[7px] font-mono-num text-slate-400 leading-none mt-0.5",
+										children: telemetry.engineBrakeActive ? "VEB+" : isReverse ? "REV" : isNeutral ? "NEUT" : isHighRange ? "HI" : "LO"
+									})]
+								}),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+									onClick: onShiftUp,
+									"aria-label": "Shift Gear Up",
+									title: "Upshift (E)",
+									className: `touch-control w-8 h-8 rounded-lg border flex items-center justify-center active:scale-95 transition-transform shrink-0 ${telemetry.shiftHint === "up" ? "bg-emerald-500/25 border-emerald-400 text-emerald-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-4 h-4" })
+								})
+							]
+						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+							className: "h-8 rounded-lg bg-slate-950/90 border border-slate-700 px-2 flex items-center justify-between",
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "text-[9px] font-medium text-slate-400",
+								children: telemetry.engineBrakeActive ? "VEB+" : "I-SHIFT"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: `font-mono-num text-sm font-bold ${isReverse ? "text-red-400" : "text-amber-400"}`,
+								children: telemetry.gearLabel
+							})]
+						})]
+					})]
+				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+					className: "flex items-end justify-between gap-2 w-full",
+					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "pointer-events-auto flex flex-col items-start gap-1 shrink-0",
 						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "flex items-center gap-1",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: () => engine?.toggleLeftIndicator(),
 									title: "Left Indicator (Z)",
-									className: `touch-control w-8 h-7 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center border ${leftIndOn ? "bg-emerald-500 border-emerald-300 text-slate-950" : telemetry.lights.leftIndicator ? "bg-emerald-950/90 border-emerald-500 text-emerald-300" : "bg-[#0b0f17]/88 border-slate-700 text-slate-300"}`,
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-4 h-4 sm:w-5 sm:h-5" })
+									className: `touch-control w-7 h-7 rounded-lg flex items-center justify-center border ${leftIndOn ? "bg-emerald-500 border-emerald-300 text-slate-950" : telemetry.lights.leftIndicator ? "bg-emerald-950/90 border-emerald-500 text-emerald-300" : "bg-[#0b0f17]/88 border-slate-700 text-slate-300"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronLeft, { className: "w-4 h-4" })
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: () => engine?.toggleHazards(),
 									title: "Hazard Lights",
-									className: `touch-control w-7 h-7 sm:w-8 sm:h-8 rounded-lg flex items-center justify-center border text-[11px] font-bold ${telemetry.lights.hazards ? "bg-amber-500 border-amber-300 text-slate-950" : "bg-[#0b0f17]/88 border-slate-700 text-amber-400"}`,
+									className: `touch-control w-6 h-7 rounded-lg flex items-center justify-center border text-[10px] font-bold ${telemetry.lights.hazards ? "bg-amber-500 border-amber-300 text-slate-950" : "bg-[#0b0f17]/88 border-slate-700 text-amber-400"}`,
 									children: "▲"
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: () => engine?.toggleRightIndicator(),
 									title: "Right Indicator (X)",
-									className: `touch-control w-8 h-7 sm:w-9 sm:h-8 rounded-lg flex items-center justify-center border ${rightIndOn ? "bg-emerald-500 border-emerald-300 text-slate-950" : telemetry.lights.rightIndicator ? "bg-emerald-950/90 border-emerald-500 text-emerald-300" : "bg-[#0b0f17]/88 border-slate-700 text-slate-300"}`,
-									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-4 h-4 sm:w-5 sm:h-5" })
+									className: `touch-control w-7 h-7 rounded-lg flex items-center justify-center border ${rightIndOn ? "bg-emerald-500 border-emerald-300 text-slate-950" : telemetry.lights.rightIndicator ? "bg-emerald-950/90 border-emerald-500 text-emerald-300" : "bg-[#0b0f17]/88 border-slate-700 text-slate-300"}`,
+									children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronRight, { className: "w-4 h-4" })
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									...makeHoldHandlers((p) => {
@@ -14064,7 +14192,7 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 										engine?.setControlInput({ horn: p });
 									}),
 									title: "Air Horn (H)",
-									className: `touch-control h-7 sm:h-8 px-2 sm:px-2.5 rounded-lg border font-display text-[10px] sm:text-xs font-bold tracking-wide ${hornHeld ? "bg-amber-500 border-amber-300 text-slate-950 scale-95" : "bg-[#0b0f17]/88 border-slate-700 text-slate-100"}`,
+									className: `touch-control h-7 px-2 rounded-lg border font-display text-[10px] font-bold tracking-wide ${hornHeld ? "bg-amber-500 border-amber-300 text-slate-950 scale-95" : "bg-[#0b0f17]/88 border-slate-700 text-slate-100"}`,
 									children: "HORN"
 								})
 							]
@@ -14072,316 +14200,104 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							steerAngleNorm: telemetry.steerAngleNorm,
 							onSteerAxis: (axis) => engine?.setControlInput({ steerAxis: axis })
 						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex flex-col items-center flex-1 min-w-0 max-w-[460px]",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-							onClick: () => setHudCollapsed((c) => !c),
-							className: "touch-control mb-0.5 px-2 py-0.5 rounded-t-md bg-[#0b0f17]/88 border border-b-0 border-slate-700/80 text-[9px] sm:text-[10px] text-slate-400 hover:text-white flex items-center gap-1",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Gauge, { className: "w-3 h-3" }), hudCollapsed ? "Show Dash" : "Hide Dash"]
-						}), !hudCollapsed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "w-full bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl px-2 sm:px-3.5 py-1.5 sm:py-2 flex items-center justify-between gap-1.5 sm:gap-3.5 shadow-xl overflow-hidden",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "text-center w-11 sm:w-14 shrink-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "font-mono-num text-lg sm:text-2xl font-bold leading-none text-white",
-										children: Math.round(telemetry.speedKmh)
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-[8px] sm:text-[10px] text-slate-400 mt-0.5 font-medium",
-										children: "KM/H"
-									})]
+					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "pointer-events-auto flex items-end gap-1 sm:gap-1.5 shrink-0",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								...makeHoldHandlers((p) => {
+									setClutchHeld(p);
+									engine?.setControlInput({ clutch: p ? 1 : 0 });
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex-1 min-w-[54px] max-w-[144px]",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center justify-between text-[9px] sm:text-[10px] font-mono-num mb-0.5",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-slate-400",
-												children: "RPM"
-											}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: rpmHigh ? "text-red-400 font-bold" : "text-amber-400",
-												children: Math.round(telemetry.rpm)
-											})]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "h-2 sm:h-2.5 bg-slate-800 rounded overflow-hidden",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: `h-full transition-all duration-75 ${rpmHigh ? "bg-red-500" : "bg-amber-400"}`,
-												style: { width: `${rpmPct}%` }
-											})
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "hidden sm:flex justify-between text-[8px] text-slate-500 font-mono-num mt-0.5",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "0.5" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1.2" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "1.8" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-													className: "text-red-400",
-													children: "2.4"
-												})
-											]
-										})
-									]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "text-center px-1.5 sm:px-2.5 border-x border-slate-800 min-w-[44px] sm:min-w-[66px] shrink-0",
-									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex items-center justify-center gap-0.5",
-										children: [
-											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: `font-display text-lg sm:text-2xl font-bold leading-none ${isReverse ? "text-red-400" : isNeutral ? "text-slate-300" : "text-amber-400"}`,
-												children: telemetry.gearLabel
-											}),
-											telemetry.shiftHint === "up" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[10px] sm:text-xs font-bold text-emerald-400 leading-none",
-												children: "▲"
-											}),
-											telemetry.shiftHint === "down" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-												className: "text-[10px] sm:text-xs font-bold text-amber-300 leading-none",
-												children: "▼"
-											})
-										]
-									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-										className: "text-[8px] sm:text-[10px] mt-0.5 font-mono-num whitespace-nowrap",
-										children: telemetry.engineBrakeActive ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-sky-400 font-bold",
-											children: "VEB+"
-										}) : isManual ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-slate-400",
-											children: isReverse ? "REV" : isNeutral ? "NEUT" : isHighRange ? "HI" : "LO"
-										}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-slate-400",
-											children: "AUTO"
-										})
-									})]
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-									className: "flex flex-col gap-0.5 sm:gap-1 w-[74px] sm:w-[110px] shrink-0 text-[8px] sm:text-[10px] font-mono-num",
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex justify-between text-slate-400 leading-none",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: telemetry.isRefueling ? "FILL" : "FUEL" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: telemetry.isRefueling ? "text-emerald-300 font-bold" : telemetry.fuelPct < 20 ? "text-red-400" : "text-emerald-400",
-												children: [Math.round(telemetry.fuelLitersRemaining), "L"]
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: `h-full ${telemetry.fuelPct < 20 ? "bg-red-500" : "bg-emerald-500"}`,
-												style: { width: `${telemetry.fuelPct}%` }
-											})
-										})] }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex justify-between text-slate-400 leading-none",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "TEMP" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: telemetry.engineTempC > 99 ? "text-red-400 font-bold" : "text-amber-300",
-												children: [Math.round(telemetry.engineTempC), "°"]
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: `h-full ${telemetry.engineTempC > 99 ? "bg-red-500" : "bg-amber-400"}`,
-												style: { width: `${Math.min(100, Math.max(8, (telemetry.engineTempC - 55) / 60 * 100))}%` }
-											})
-										})] }),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex justify-between text-slate-400 leading-none",
-											children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "AIR" }), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("span", {
-												className: telemetry.airPressureBar < 6 ? "text-red-400" : "text-sky-400",
-												children: [telemetry.airPressureBar.toFixed(1), "B"]
-											})]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-											className: "h-1 bg-slate-800 rounded overflow-hidden mt-0.5",
-											children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-												className: `h-full ${telemetry.airPressureBar < 6 ? "bg-red-500" : "bg-sky-400"}`,
-												style: { width: `${Math.min(100, telemetry.airPressureBar / 10 * 100)}%` }
-											})
-										})] })
-									]
-								})
-							]
-						})]
-					}),
-					/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "pointer-events-auto flex flex-col items-end gap-1 sm:gap-1.5 shrink-0",
-						children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl p-1 sm:p-1.5 shadow-xl flex flex-col gap-1 w-[clamp(154px,24vw,204px)]",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "grid grid-cols-3 gap-1",
+								"aria-label": "Clutch Pedal",
+								title: "Clutch Pedal (C)",
+								className: `touch-control w-[clamp(42px,12.5vw,66px)] h-[clamp(74px,12dvh,104px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 transition-transform shadow-xl ${clutchHeld || telemetry.clutch > .2 ? "bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-sky-900/80 text-sky-200"}`,
 								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										onClick: onToggleTransmission,
-										title: "Switch 10-Speed Manual / Auto (G)",
-										className: `touch-control h-6 sm:h-7 px-1 rounded-md text-[9px] sm:text-[10px] font-display font-bold tracking-wide transition-colors ${isManual ? "bg-amber-500 text-slate-950" : "bg-sky-600 text-white"}`,
-										children: isManual ? "10-SPD" : "AUTO"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										onClick: () => onSetGear(0),
-										title: "Neutral (N)",
-										className: `touch-control h-6 sm:h-7 px-1 rounded-md text-[10px] sm:text-[11px] font-mono-num font-bold transition-colors ${isNeutral ? "bg-slate-200 text-slate-950" : "bg-slate-800 text-slate-300 hover:bg-slate-700"}`,
-										children: "N"
-									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										onClick: () => engine?.toggleReverse(),
-										"aria-label": "Toggle Reverse",
-										title: "Reverse (R)",
-										className: `touch-control h-6 sm:h-7 px-1 rounded-md text-[10px] sm:text-[11px] font-mono-num font-bold transition-colors ${isReverse ? "bg-red-600 text-white" : "bg-slate-800 text-slate-200 hover:bg-slate-700"}`,
-										children: isReverse ? "REV" : "R"
-									})
-								]
-							}), isManual ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "flex items-center gap-1",
-								children: [
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										onClick: onShiftDown,
-										"aria-label": "Shift Gear Down",
-										title: "Downshift (Q)",
-										className: `touch-control w-10 sm:w-11 h-8 sm:h-10 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${telemetry.shiftHint === "down" ? "bg-amber-500/20 border-amber-400 text-amber-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Minus, { className: "w-4 h-4 sm:w-5 sm:h-5" })
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[8px] font-display font-bold tracking-wider",
+										children: "CLUTCH"
 									}),
 									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-										className: "flex-1 h-8 sm:h-10 rounded-lg bg-slate-950/90 border border-slate-700 flex flex-col items-center justify-center px-1",
-										children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "flex items-center gap-0.5 leading-none",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-													className: `font-mono-num text-sm sm:text-base font-bold ${isReverse ? "text-red-400" : isNeutral ? "text-slate-300" : "text-amber-400"}`,
-													children: telemetry.gearLabel
-												}),
-												telemetry.shiftHint === "up" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-													className: "text-[10px] font-bold text-emerald-400",
-													children: "▲"
-												}),
-												telemetry.shiftHint === "down" && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-													className: "text-[10px] font-bold text-amber-300",
-													children: "▼"
-												})
-											]
-										}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[8px] sm:text-[9px] font-mono-num text-slate-400 leading-none mt-0.5",
-											children: telemetry.engineBrakeActive ? "VEB+" : isReverse ? "REV" : isNeutral ? "NEUT" : isHighRange ? "HI 6-10" : "LO 1-5"
-										})]
+										className: "w-6 space-y-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" })
+										]
 									}),
-									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-										onClick: onShiftUp,
-										"aria-label": "Shift Gear Up",
-										title: "Upshift (E)",
-										className: `touch-control w-10 sm:w-11 h-8 sm:h-10 rounded-lg border flex items-center justify-center active:scale-95 transition-transform ${telemetry.shiftHint === "up" ? "bg-emerald-500/25 border-emerald-400 text-emerald-300" : "bg-slate-800 border-slate-600 text-white hover:bg-slate-700"}`,
-										children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)(Plus, { className: "w-4 h-4 sm:w-5 sm:h-5" })
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[8px] font-mono-num opacity-75",
+										children: "C"
 									})
 								]
-							}) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "h-8 sm:h-9 rounded-lg bg-slate-950/90 border border-slate-700 px-2.5 flex items-center justify-between",
-								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: "text-[10px] font-medium text-slate-400",
-									children: telemetry.engineBrakeActive ? "VEB+ BRAKE" : "I-SHIFT"
-								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-									className: `font-mono-num text-base font-bold ${isReverse ? "text-red-400" : "text-amber-400"}`,
-									children: telemetry.gearLabel
-								})]
-							})]
-						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "flex items-end gap-1.5 sm:gap-2",
-							children: [
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									...makeHoldHandlers((p) => {
-										setClutchHeld(p);
-										engine?.setControlInput({ clutch: p ? 1 : 0 });
-									}),
-									"aria-label": "Clutch Pedal",
-									title: "Clutch Pedal (C)",
-									className: `touch-control w-[clamp(44px,6.8vw,68px)] h-[clamp(58px,15dvh,92px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2 transition-transform shadow-xl ${clutchHeld || telemetry.clutch > .2 ? "bg-sky-600 border-sky-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-sky-900/80 text-sky-200"}`,
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[8px] sm:text-[10px] font-display font-bold tracking-wider",
-											children: "CLUTCH"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "w-6 sm:w-8 space-y-1",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 bg-current opacity-45 rounded" })
-											]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[8px] sm:text-[10px] font-mono-num opacity-70",
-											children: "C"
-										})
-									]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								...makeHoldHandlers((p) => {
+									setBrakeHeld(p);
+									engine?.setControlInput({ brake: p ? 1 : 0 });
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									...makeHoldHandlers((p) => {
-										setBrakeHeld(p);
-										engine?.setControlInput({ brake: p ? 1 : 0 });
+								"aria-label": "Brake Pedal",
+								className: `touch-control w-[clamp(48px,14.5vw,74px)] h-[clamp(84px,13.5dvh,116px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${brakeHeld ? "bg-red-600 border-red-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-red-900/80 text-red-200"}`,
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[9px] font-display font-bold tracking-wider",
+										children: "BRAKE"
 									}),
-									"aria-label": "Brake Pedal",
-									className: `touch-control w-[clamp(52px,7.8vw,78px)] h-[clamp(64px,16.5dvh,100px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2 transition-transform shadow-xl ${brakeHeld ? "bg-red-600 border-red-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-red-900/80 text-red-200"}`,
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[9px] sm:text-xs font-display font-bold tracking-wider",
-											children: "BRAKE"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "w-7 sm:w-10 space-y-1",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" })
-											]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[8px] sm:text-[10px] font-mono-num opacity-70",
-											children: "S / ↓"
-										})
-									]
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "w-7 space-y-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" })
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[8px] font-mono-num opacity-75",
+										children: "S / ↓"
+									})
+								]
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
+								...makeHoldHandlers((p) => {
+									setGasHeld(p);
+									engine?.setControlInput({ throttle: p ? 1 : 0 });
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
-									...makeHoldHandlers((p) => {
-										setGasHeld(p);
-										engine?.setControlInput({ throttle: p ? 1 : 0 });
+								"aria-label": "Accelerator Pedal",
+								className: `touch-control w-[clamp(52px,15.5vw,80px)] h-[clamp(94px,15.5dvh,130px)] rounded-xl border-2 flex flex-col items-center justify-between py-2 transition-transform shadow-xl ${gasHeld ? "bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200"}`,
+								children: [
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[10px] font-display font-bold tracking-wider",
+										children: "GAS"
 									}),
-									"aria-label": "Accelerator Pedal",
-									className: `touch-control w-[clamp(54px,8vw,80px)] h-[clamp(72px,19dvh,114px)] rounded-xl border-2 flex flex-col items-center justify-between py-1.5 sm:py-2.5 transition-transform shadow-xl ${gasHeld ? "bg-emerald-600 border-emerald-300 text-white scale-95 translate-y-0.5" : "bg-[#0b0f17]/90 border-emerald-900/80 text-emerald-200"}`,
-									children: [
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[9px] sm:text-xs font-display font-bold tracking-wider",
-											children: "GAS"
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-											className: "w-7 sm:w-10 space-y-1",
-											children: [
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" }),
-												/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1 sm:h-1.5 bg-current opacity-45 rounded" })
-											]
-										}),
-										/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-											className: "text-[8px] sm:text-[10px] font-mono-num opacity-70",
-											children: "W / ↑"
-										})
-									]
-								})
-							]
-						})]
-					})
-				]
+									/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+										className: "w-8 space-y-1",
+										children: [
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" }),
+											/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-1.5 bg-current opacity-45 rounded" })
+										]
+									}),
+									/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+										className: "text-[8px] font-mono-num opacity-75",
+										children: "W / ↑"
+									})
+								]
+							})
+						]
+					})]
+				})]
 			}),
 			paused && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-3 sm:p-4",
+				className: "pointer-events-auto absolute inset-0 z-30 bg-[#0b0f17]/88 flex items-center justify-center p-3",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl",
+					className: "w-full max-h-[90%] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 shadow-2xl",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "font-display text-xl sm:text-2xl font-bold text-white",
+							className: "font-display text-xl font-bold text-white",
 							children: "Simulation Paused"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("p", {
-							className: "text-xs sm:text-sm text-slate-400 mt-1",
+							className: "text-xs text-slate-400 mt-1",
 							children: [
 								"Volvo FH16 500 (",
 								isManual ? "10-Speed Manual" : "I-Shift Auto",
@@ -14394,42 +14310,44 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 							children: "Progress auto-saved to this device"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "mt-3 p-3 rounded-xl bg-slate-900/90 border border-slate-800 text-xs text-slate-300 space-y-1",
+							className: "mt-3 p-2.5 rounded-xl bg-slate-900/90 border border-slate-800 text-[11px] text-slate-300 space-y-1",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 									className: "font-semibold text-white mb-1",
 									children: "Controls"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "Steering Wheel — Drag left/right (or A/D, ←/→)" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "Clutch, Brake & Gas — Multi-touch pedals (or C / S / W)" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "10-Speed Gearbox — + / − Shift (E / Q) · N Neutral · R Reverse · G Manual/Auto" }),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "B — Rear Camera · M — Side Mirrors · V — Camera · Swipe — 360° Look · L — Lights" })
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "Left Steering Wheel — Drag left/right (A/D, ←/→)" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "Right Pedals — Clutch (C), Brake (S), Gas (W)" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "10-Speed Gearbox — + / − Shift (E / Q), N, R, Manual/Auto (G)" }),
+								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { children: "Swipe center screen for 360° camera · Pinch to zoom" })
 							]
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "mt-4 flex flex-wrap gap-2",
+							className: "mt-4 flex flex-col gap-2",
 							children: [
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: onTogglePause,
-									className: "flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm",
+									className: "w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm",
 									children: "Resume Driving"
 								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									onClick: () => onOpenShowroom("volvoFH16"),
-									className: "py-2.5 px-4 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-sm",
-									children: "360° Showroom"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									onClick: () => {
-										onRestartMission();
-										onTogglePause();
-									},
-									className: "py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm",
-									children: "Restart"
+								/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+									className: "grid grid-cols-2 gap-2",
+									children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										onClick: () => onOpenShowroom("volvoFH16"),
+										className: "py-2.5 px-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-medium text-xs",
+										children: "360° Showroom"
+									}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+										onClick: () => {
+											onRestartMission();
+											onTogglePause();
+										},
+										className: "py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-xs",
+										children: "Restart"
+									})]
 								}),
 								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: onReturnToMenu,
-									className: "py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm",
+									className: "w-full py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm",
 									children: "Main Menu"
 								})
 							]
@@ -14438,16 +14356,16 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 				})
 			}),
 			(telemetry.mission.completed || telemetry.mission.failed) && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "pointer-events-auto fixed inset-0 z-30 bg-[#0b0f17]/85 flex items-center justify-center p-3 sm:p-4",
+				className: "pointer-events-auto absolute inset-0 z-30 bg-[#0b0f17]/88 flex items-center justify-center p-3",
 				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "w-full max-w-md max-h-[92dvh] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 sm:p-6 shadow-2xl text-center",
+					className: "w-full max-h-[90%] overflow-y-auto bg-[#111827] border border-slate-700 rounded-2xl p-4 shadow-2xl text-center",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: `font-display text-xl sm:text-2xl font-bold ${telemetry.mission.completed ? "text-emerald-400" : "text-red-400"}`,
+							className: `font-display text-xl font-bold ${telemetry.mission.completed ? "text-emerald-400" : "text-red-400"}`,
 							children: telemetry.mission.completed ? "Job Completed" : "Job Failed"
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-xs sm:text-sm text-slate-300 mt-1",
+							className: "text-xs text-slate-300 mt-1",
 							children: telemetry.mission.title
 						}),
 						telemetry.mission.completed ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -14510,28 +14428,27 @@ var DrivingHUD = ({ engine, telemetry, gameMode, graphicsQuality, onChangeGraphi
 								})
 							]
 						}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "mt-3 p-3 rounded-xl bg-red-950/60 border border-red-800 text-sm text-red-200",
+							className: "mt-3 p-3 rounded-xl bg-red-950/60 border border-red-800 text-xs text-red-200",
 							children: telemetry.mission.failReason
 						}),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "mt-4 flex flex-wrap gap-2",
-							children: [
-								telemetry.mission.completed && hasNextCareerMission && onNextCareerMission && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-									onClick: onNextCareerMission,
-									className: "w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm",
-									children: "Start Next Unlocked Career Mission"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+							className: "mt-4 flex flex-col gap-2",
+							children: [telemetry.mission.completed && hasNextCareerMission && onNextCareerMission && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								onClick: onNextCareerMission,
+								className: "w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-display font-bold text-sm",
+								children: "Start Next Unlocked Mission"
+							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+								className: "grid grid-cols-2 gap-2",
+								children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: onRestartMission,
-									className: "flex-1 py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm",
+									className: "py-2.5 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold text-sm",
 									children: "Drive Again"
-								}),
-								/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
 									onClick: onReturnToMenu,
-									className: "flex-1 py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm",
+									className: "py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium text-sm",
 									children: "Main Menu"
-								})
-							]
+								})]
+							})]
 						})
 					]
 				})
@@ -14600,17 +14517,17 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 		});
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-5 pl-[max(0.75rem,env(safe-area-inset-left))] pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-r from-[#080c14]/92 via-[#080c14]/65 to-transparent",
+		className: "absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-20 flex flex-col justify-between gap-2 p-2.5 sm:p-4 pl-[max(0.625rem,env(safe-area-inset-left))] pr-[max(0.625rem,env(safe-area-inset-right))] pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-[#080c14]/90 via-transparent via-40% to-[#080c14]/96",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex items-center justify-between gap-2 sm:gap-4 shrink-0 min-w-0",
+				className: "flex items-center justify-between gap-2 shrink-0 min-w-0 w-full max-w-2xl mx-auto",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 					className: "min-w-0",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h1", {
-						className: "font-display text-lg sm:text-3xl font-bold tracking-tight text-white truncate",
+						className: "font-display text-base sm:text-2xl font-bold tracking-tight text-white truncate",
 						children: "REAL TRUCK SIMULATOR 3D"
 					}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-						className: "flex items-center gap-1.5 text-[11px] sm:text-xs text-slate-300 truncate",
+						className: "flex items-center gap-1.5 text-[10px] sm:text-xs text-slate-300 truncate",
 						children: [
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Volvo FH16 500" }),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
@@ -14619,24 +14536,15 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 							}),
 							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
 								className: "truncate",
-								children: "NH-3 Himalayan Career & Cargo"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden md:inline",
-								"aria-hidden": "true",
-								children: "·"
-							}),
-							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-								className: "hidden md:inline",
-								children: preferredTransmission === "manual" ? "10-Speed Manual" : "I-Shift Automatic"
+								children: "NH-3 Himalayan Career"
 							})
 						]
 					})]
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "flex items-center gap-2.5 sm:gap-4 text-[11px] sm:text-xs bg-[#0b0f17]/88 border border-slate-700/80 rounded-xl px-2.5 sm:px-4 py-1.5 shrink-0",
+					className: "flex items-center gap-2 sm:gap-3 text-[10px] sm:text-xs bg-[#0b0f17]/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 shrink-0",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[10px] text-slate-400",
+							className: "text-[9px] text-slate-400",
 							children: "Rank"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "font-display font-semibold text-white",
@@ -14644,7 +14552,7 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						})] }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700" }),
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-							className: "text-[10px] text-slate-400",
+							className: "text-[9px] text-slate-400",
 							children: "Balance"
 						}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "font-mono-num font-bold text-amber-400",
@@ -14654,18 +14562,7 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 							className: "hidden sm:block",
 							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "text-[10px] text-slate-400",
-								children: "Fuel Spent"
-							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-								className: "font-mono-num font-semibold text-orange-300",
-								children: ["₹", career.totalFuelSpent.toLocaleString("en-IN")]
-							})]
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "h-5 w-px bg-slate-700 hidden md:block" }),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-							className: "hidden md:block",
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-								className: "text-[10px] text-slate-400",
+								className: "text-[9px] text-slate-400",
 								children: "Distance"
 							}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 								className: "font-mono-num font-semibold text-slate-100",
@@ -14675,10 +14572,11 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 					]
 				})]
 			}),
+			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", { className: "flex-1 min-h-[110px] pointer-events-none" }),
 			/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-				className: "flex-1 min-h-0 flex flex-col justify-center w-full max-w-xl overflow-hidden",
+				className: "w-full max-w-2xl mx-auto max-h-[62dvh] min-h-0 flex flex-col overflow-hidden shrink-0",
 				children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-					className: "grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/90 border border-slate-700/90 rounded-xl mb-2 shrink-0",
+					className: "grid grid-cols-4 gap-1 p-1 bg-[#0b0f17]/92 border border-slate-700/90 rounded-xl mb-1.5 shrink-0",
 					children: [
 						{
 							id: "career",
@@ -14705,12 +14603,15 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						const active = selectedTab === m.id;
 						return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("button", {
 							onClick: () => setSelectedTab(m.id),
-							className: `touch-control flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1.5 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${active ? "bg-amber-500 text-slate-950" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`,
-							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: m.label })]
+							className: `touch-control flex items-center justify-center gap-1 py-1.5 sm:py-2 px-1 rounded-lg text-[11px] sm:text-xs font-semibold whitespace-nowrap transition-colors ${active ? "bg-amber-500 text-slate-950" : "text-slate-300 hover:bg-slate-800 hover:text-white"}`,
+							children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(Icon, { className: "w-3.5 h-3.5 shrink-0" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
+								className: "truncate",
+								children: m.label
+							})]
 						}, m.id);
 					})
 				}), /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "min-h-0 flex-1 max-h-full bg-[#0b0f17]/92 border border-slate-700/90 rounded-2xl p-3 sm:p-4 shadow-2xl flex flex-col gap-2.5 overflow-hidden",
+					className: "min-h-0 flex-1 bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2.5 sm:p-3.5 shadow-2xl flex flex-col gap-2 overflow-hidden",
 					children: [/* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
 						className: "flex-1 min-h-0 overflow-y-auto pr-0.5 space-y-2.5",
 						children: [
@@ -15069,13 +14970,6 @@ var MainMenu = ({ career, savedSession, preferredTransmission, onChangeTransmiss
 						})]
 					})]
 				})]
-			}),
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "hidden sm:flex text-[10px] sm:text-[11px] text-slate-400 items-center justify-between gap-2 shrink-0 truncate",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", {
-					className: "truncate",
-					children: "10-Speed Gearbox & Clutch · IndianOil Diesel Billing · Keys: WASD, C Clutch, E/Q Shift, I Engine, R Reverse"
-				})
 			})
 		]
 	});
@@ -61131,6 +61025,9 @@ var VehicleShowroomController = class {
 	emitState() {
 		this.onStateChange?.(this.getState());
 	}
+	getPortraitFactor() {
+		return MathUtils.clamp((1 - this.camera.aspect) / .45, 0, 1);
+	}
 	computeCameraGoal(outPos, outLook) {
 		const meta = this.getActiveMeta();
 		if (this.activeCameraView === "interior") {
@@ -61140,9 +61037,12 @@ var VehicleShowroomController = class {
 			outLook.set(ex - Math.sin(this.interiorYaw) * cp * 4, ey + Math.sin(this.interiorPitch) * 4, ez - Math.cos(this.interiorYaw) * cp * 4);
 			return;
 		}
-		const horiz = Math.cos(this.pitch) * this.distance;
-		outPos.set(this._targetPos.x + Math.sin(this.yaw) * horiz, this._targetPos.y + Math.sin(this.pitch) * this.distance, this._targetPos.z + Math.cos(this.yaw) * horiz);
+		const pf = this.getPortraitFactor();
+		const effectiveDist = this.distance * (1 + pf * .48);
+		const horiz = Math.cos(this.pitch) * effectiveDist;
+		outPos.set(this._targetPos.x + Math.sin(this.yaw) * horiz, this._targetPos.y + Math.sin(this.pitch) * effectiveDist, this._targetPos.z + Math.cos(this.yaw) * horiz);
 		outLook.copy(this._targetPos);
+		outLook.y -= pf * .35;
 	}
 	update(dt, nowMs) {
 		const safeDt = Math.min(.05, Math.max(.001, dt));
@@ -61161,7 +61061,8 @@ var VehicleShowroomController = class {
 		this._lookAtPos.lerp(this._desiredLookAt, alpha);
 		this.camera.position.copy(this._camPos);
 		this.camera.lookAt(this._lookAtPos);
-		const desiredFov = this.activeCameraView === "interior" ? this.interiorFov : 48;
+		const pf = this.getPortraitFactor();
+		const desiredFov = this.activeCameraView === "interior" ? Math.min(92, this.interiorFov + pf * 12) : 48 + pf * 14;
 		if (Math.abs(this.camera.fov - desiredFov) > .05) {
 			this.camera.fov = MathUtils.damp(this.camera.fov, desiredFov, dampLambda, safeDt);
 			this.camera.updateProjectionMatrix();
@@ -61288,7 +61189,7 @@ var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
 		if (activePointersRef.current.size < 2) prevPinchDistRef.current = null;
 	};
 	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden z-30 pointer-events-none select-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
+		className: "absolute inset-0 w-full h-full max-w-[100vw] max-h-[100dvh] overflow-hidden z-30 pointer-events-none select-none flex flex-col justify-between pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]",
 		children: [
 			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 				ref: gestureStageRef,
@@ -61297,7 +61198,7 @@ var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
 				onPointerUp: handlePointerEnd,
 				onPointerCancel: handlePointerEnd,
 				onLostPointerCapture: handlePointerEnd,
-				className: "fixed inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing",
+				className: "absolute inset-0 z-0 pointer-events-auto touch-none cursor-grab active:cursor-grabbing",
 				"aria-label": "360-degree interactive 3D vehicle canvas"
 			}),
 			fullScreenMode && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
@@ -61401,7 +61302,7 @@ var VehicleShowroom360 = ({ engine, state, returnLabel, onClose }) => {
 					className: "pointer-events-auto touch-control min-h-[28px] sm:min-h-[32px] px-3.5 rounded-t-xl bg-[#0b0f17]/92 border border-b-0 border-slate-700/90 text-[11px] font-medium text-slate-300 hover:text-white flex items-center gap-1.5",
 					children: dockCollapsed ? /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronUp, { className: "w-3.5 h-3.5 text-amber-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Show 360° Controls" })] }) : /* @__PURE__ */ (0, import_jsx_runtime.jsxs)(import_jsx_runtime.Fragment, { children: [/* @__PURE__ */ (0, import_jsx_runtime.jsx)(ChevronDown, { className: "w-3.5 h-3.5 text-slate-400" }), /* @__PURE__ */ (0, import_jsx_runtime.jsx)("span", { children: "Hide Controls" })] })
 				}), !dockCollapsed && /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "pointer-events-auto w-full max-w-4xl bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2 sm:p-3 shadow-2xl space-y-2",
+					className: "pointer-events-auto w-full max-w-2xl bg-[#0b0f17]/94 border border-slate-700/90 rounded-2xl p-2 sm:p-3 shadow-2xl space-y-2",
 					children: [
 						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
 							className: "flex items-center gap-1.5 overflow-x-auto no-scrollbar",
@@ -69749,6 +69650,8 @@ var TruckSimEngine = class TruckSimEngine {
 		this.showHudMirrors = true;
 		this.showRearCam = false;
 		this.resizeObserver = null;
+		this.viewportW = 1;
+		this.viewportH = 1;
 		this.hudLayoutMetrics = {
 			topOffset: 54,
 			padX: 12,
@@ -69856,12 +69759,18 @@ var TruckSimEngine = class TruckSimEngine {
 		this._beaconTarget = new Vector3();
 		this.handleResize = () => {
 			if (this.disposed) return;
-			const w = Math.max(1, this.container.clientWidth || window.innerWidth);
-			const h = Math.max(1, this.container.clientHeight || window.innerHeight);
+			const rect = this.container.getBoundingClientRect();
+			const w = Math.max(1, Math.round(rect.width) || this.container.clientWidth || window.innerWidth);
+			const h = Math.max(1, Math.round(rect.height) || this.container.clientHeight || window.innerHeight);
+			this.viewportW = w;
+			this.viewportH = h;
+			this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
 			this.camera.aspect = w / h;
 			this.camera.updateProjectionMatrix();
 			this.showroom?.resize(w, h);
 			this.renderer.setSize(w, h, false);
+			this.renderer.setScissorTest(false);
+			this.renderer.setViewport(0, 0, w, h);
 			this.layoutMirrorHudQuads(w, h);
 		};
 		this.handleKeyDown = (e) => {
@@ -69956,9 +69865,13 @@ var TruckSimEngine = class TruckSimEngine {
 		this.renderer.shadowMap.enabled = !this.isSoftwareGl;
 		this.renderer.shadowMap.type = 2;
 		this.renderer.autoClear = false;
-		const initW = Math.max(1, container.clientWidth || window.innerWidth);
-		const initH = Math.max(1, container.clientHeight || window.innerHeight);
+		const initRect = container.getBoundingClientRect();
+		const initW = Math.max(1, Math.round(initRect.width) || container.clientWidth || window.innerWidth);
+		const initH = Math.max(1, Math.round(initRect.height) || container.clientHeight || window.innerHeight);
+		this.viewportW = initW;
+		this.viewportH = initH;
 		this.renderer.setSize(initW, initH, false);
+		this.renderer.setViewport(0, 0, initW, initH);
 		this.renderer.domElement.style.display = "block";
 		this.renderer.domElement.style.width = "100%";
 		this.renderer.domElement.style.height = "100%";
@@ -69971,8 +69884,8 @@ var TruckSimEngine = class TruckSimEngine {
 		const pmrem = new PMREMGenerator(this.renderer);
 		this.scene.environment = pmrem.fromScene(new RoomEnvironment(), .04).texture;
 		pmrem.dispose();
-		const w = container.clientWidth || window.innerWidth;
-		const h = container.clientHeight || window.innerHeight;
+		const w = this.viewportW;
+		const h = this.viewportH;
 		this.camera = new PerspectiveCamera(62, w / h, .18, 950);
 		const mirrorW = this.isSoftwareGl ? 160 : 256;
 		const mirrorH = this.isSoftwareGl ? 240 : 384;
@@ -70086,16 +69999,57 @@ var TruckSimEngine = class TruckSimEngine {
 			this.resizeObserver = new ResizeObserver(() => this.handleResize());
 			this.resizeObserver.observe(container);
 		}
+		requestAnimationFrame(() => this.handleResize());
 		this.lastTimeMs = performance.now();
 		this.scheduleNextFrame();
 	}
 	getHudLayoutMetrics() {
 		return { ...this.hudLayoutMetrics };
 	}
+	getPortraitFactor() {
+		return MathUtils.clamp((1 - this.camera.aspect) / .45, 0, 1);
+	}
 	layoutMirrorHudQuads(w, h) {
 		this.mirrorHudCam.right = w;
 		this.mirrorHudCam.top = h;
 		this.mirrorHudCam.updateProjectionMatrix();
+		if (h >= w) {
+			const mw = Math.max(58, Math.min(86, w * .19));
+			const mh = Math.min(mw * 1.36, h * .165);
+			const adjMw = mh / 1.36;
+			const padX = Math.max(8, Math.min(12, w * .022));
+			const topOffset = Math.max(78, Math.min(92, h * .115));
+			const cy = h - topOffset - mh * .5;
+			const leftX = padX + adjMw * .5;
+			const rightX = w - padX - adjMw * .5;
+			this.mirrorHudLeftMesh.position.set(leftX, cy, 1);
+			this.mirrorHudLeftMesh.scale.set(adjMw, mh, 1);
+			this.mirrorHudLeftFrame.position.set(leftX, cy, 0);
+			this.mirrorHudLeftFrame.scale.set(adjMw + 6, mh + 6, 1);
+			this.mirrorHudRightMesh.position.set(rightX, cy, 1);
+			this.mirrorHudRightMesh.scale.set(adjMw, mh, 1);
+			this.mirrorHudRightFrame.position.set(rightX, cy, 0);
+			this.mirrorHudRightFrame.scale.set(adjMw + 6, mh + 6, 1);
+			const centerAvail = Math.max(110, w - 2 * (padX + adjMw) - 18);
+			const rw = Math.min(centerAvail, Math.max(124, w * .45));
+			const rh = rw * .5625;
+			const rcy = h - topOffset - rh * .5;
+			this.rearHudMesh.position.set(w * .5, rcy, 1);
+			this.rearHudMesh.scale.set(rw, rh, 1);
+			this.rearHudGuideMesh.position.set(w * .5, rcy, 2);
+			this.rearHudGuideMesh.scale.set(rw, rh, 1);
+			this.rearHudFrame.position.set(w * .5, rcy, 0);
+			this.rearHudFrame.scale.set(rw + 6, rh + 6, 1);
+			this.hudLayoutMetrics = {
+				topOffset,
+				padX,
+				mirrorWidth: adjMw,
+				mirrorHeight: mh,
+				rearWidth: rw,
+				rearHeight: rh
+			};
+			return;
+		}
 		const aspectRatio = 1.42;
 		const maxMhByHeight = Math.max(76, h * .27);
 		const mwByWidth = Math.max(58, Math.min(130, w * .105));
@@ -70935,12 +70889,17 @@ var TruckSimEngine = class TruckSimEngine {
 	}
 	tick() {
 		if (this.disposed) return;
+		const cw = Math.round(this.container.clientWidth || window.innerWidth);
+		const ch = Math.round(this.container.clientHeight || window.innerHeight);
+		if (cw > 0 && ch > 0 && (cw !== this.viewportW || ch !== this.viewportH)) this.handleResize();
 		const nowMs = performance.now();
 		const dt = Math.min(.05, Math.max(.001, (nowMs - this.lastTimeMs) / 1e3));
 		this.lastTimeMs = nowMs;
 		if (this.showroomActive && this.showroom) {
 			this.showroom.update(dt, nowMs);
 			this.renderer.setRenderTarget(null);
+			this.renderer.setScissorTest(false);
+			this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
 			this.renderer.clear();
 			this.renderer.render(this.showroom.scene, this.showroom.camera);
 			this.scheduleNextFrame();
@@ -71084,6 +71043,8 @@ var TruckSimEngine = class TruckSimEngine {
 			this.renderer.setRenderTarget(null);
 		}
 		this.renderer.setRenderTarget(null);
+		this.renderer.setScissorTest(false);
+		this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
 		this.renderer.clear();
 		this.renderer.render(this.scene, this.camera);
 		if (this.isDriving && (this.showHudMirrors || rearCamActive)) {
@@ -71094,6 +71055,7 @@ var TruckSimEngine = class TruckSimEngine {
 			this.rearHudFrame.visible = rearCamActive;
 			this.rearHudMesh.visible = rearCamActive;
 			this.rearHudGuideMesh.visible = rearCamActive;
+			this.renderer.setViewport(0, 0, this.viewportW, this.viewportH);
 			this.renderer.clearDepth();
 			this.renderer.render(this.mirrorHudScene, this.mirrorHudCam);
 		}
@@ -71157,51 +71119,54 @@ var TruckSimEngine = class TruckSimEngine {
 		this.truck.tractorGroup.updateMatrixWorld(true);
 		this.smoothedFollowHeading = this.physics.heading;
 		this.computeRigAnchor(this._followAnchor);
+		const pf = this.getPortraitFactor();
+		const distBoost = 1 + pf * .42;
 		if (this.cameraMode === "cockpit") {
 			this._v1.set(.52, 2.5, -.76);
 			this.truck.cabSuspensionGroup.localToWorld(this._v1);
 			this._camPos.copy(this._v1);
-			this._v2.set(.46, 2.28, -24);
+			this._v2.set(.46, 2.28 - pf * .12, -24);
 			this.truck.cabSuspensionGroup.localToWorld(this._v2);
 			this._camLook.copy(this._v2);
-			this.camera.fov = 68;
+			this.camera.fov = 68 + pf * 14;
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "hood") {
 			this._v1.set(0, 3.18, -2.05);
 			this.truck.cabSuspensionGroup.localToWorld(this._v1);
 			this._camPos.copy(this._v1);
-			this._v2.set(0, 2.55, -26);
+			this._v2.set(0, 2.55 - pf * .15, -26);
 			this.truck.cabSuspensionGroup.localToWorld(this._v2);
 			this._camLook.copy(this._v2);
-			this.camera.fov = 64;
+			this.camera.fov = 64 + pf * 14;
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "side") {
 			const rightX = Math.cos(this.physics.heading);
 			const rightZ = -Math.sin(this.physics.heading);
 			const fwdX = -Math.sin(this.physics.heading);
 			const fwdZ = -Math.cos(this.physics.heading);
-			const sideDist = this.physics.trailerAttached ? 14.5 : 10.5;
-			this._camPos.set(this._followAnchor.x + rightX * sideDist + fwdX * 1.8, this._followAnchor.y + 1.85, this._followAnchor.z + rightZ * sideDist + fwdZ * 1.8);
+			const sideDist = (this.physics.trailerAttached ? 14.5 : 10.5) * distBoost;
+			this._camPos.set(this._followAnchor.x + rightX * sideDist + fwdX * 1.8, this._followAnchor.y + 1.85 + pf * .7, this._followAnchor.z + rightZ * sideDist + fwdZ * 1.8);
 			this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-			this._camLook.copy(this._followAnchor);
-			this.camera.fov = 56;
+			this._camLook.set(this._followAnchor.x, this._followAnchor.y - pf * .75, this._followAnchor.z);
+			this.camera.fov = 56 + pf * 15;
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "orbit") {
 			const worldYaw = this.smoothedFollowHeading + this.orbitYawOffset;
-			const horiz = Math.cos(this.orbitPitch) * this.orbitDist;
-			this._camPos.set(this._followAnchor.x + Math.sin(worldYaw) * horiz, this._followAnchor.y + Math.sin(this.orbitPitch) * this.orbitDist, this._followAnchor.z + Math.cos(worldYaw) * horiz);
+			const effDist = this.orbitDist * distBoost;
+			const horiz = Math.cos(this.orbitPitch) * effDist;
+			this._camPos.set(this._followAnchor.x + Math.sin(worldYaw) * horiz, this._followAnchor.y + Math.sin(this.orbitPitch) * effDist, this._followAnchor.z + Math.cos(worldYaw) * horiz);
 			this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-			this._camLook.copy(this._followAnchor);
-			this.camera.fov = 58;
+			this._camLook.set(this._followAnchor.x, this._followAnchor.y - pf * .75, this._followAnchor.z);
+			this.camera.fov = 58 + pf * 15;
 			this.camera.updateProjectionMatrix();
 		} else {
 			const backX = Math.sin(this.physics.heading);
 			const backZ = Math.cos(this.physics.heading);
-			const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale;
-			this._camPos.set(this.physics.x + backX * dist, this.physics.y + (this.physics.trailerAttached ? 6.4 : 4.8), this.physics.z + backZ * dist);
+			const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale * distBoost;
+			this._camPos.set(this.physics.x + backX * dist, this.physics.y + (this.physics.trailerAttached ? 6.4 : 4.8) * (1 + pf * .16), this.physics.z + backZ * dist);
 			this.clampExteriorCameraSafe(this._camPos, this._followAnchor);
-			this._camLook.set(this.physics.x, this.physics.y + 2.4, this.physics.z);
-			this.camera.fov = 60;
+			this._camLook.set(this.physics.x, this.physics.y + 2.4 - pf * 1.1, this.physics.z);
+			this.camera.fov = 60 + pf * 15;
 			this.camera.updateProjectionMatrix();
 		}
 		this.camera.position.copy(this._camPos);
@@ -71210,13 +71175,20 @@ var TruckSimEngine = class TruckSimEngine {
 	updateCamera(dt) {
 		this.truck.tractorGroup.updateMatrixWorld(true);
 		if (this.camBlendTimer > 0) this.camBlendTimer = Math.max(0, this.camBlendTimer - dt);
+		const pf = this.getPortraitFactor();
+		const distBoost = 1 + pf * .42;
 		if (!this.isDriving) {
 			this.menuOrbitYaw += dt * .22;
-			const r = 13.8;
-			this._camPos.set(this.physics.x + Math.sin(this.menuOrbitYaw) * r, this.physics.y + 4.4 + Math.sin(this.menuOrbitYaw * .5) * .6, this.physics.z + Math.cos(this.menuOrbitYaw) * r);
-			this._camLook.set(this.physics.x, this.physics.y + 2.1, this.physics.z + 1.2);
+			const r = 13.8 + pf * 8.4;
+			this._camPos.set(this.physics.x + Math.sin(this.menuOrbitYaw) * r, this.physics.y + 4.4 + pf * 1.4 + Math.sin(this.menuOrbitYaw * .5) * .55, this.physics.z + Math.cos(this.menuOrbitYaw) * r);
+			this._camLook.set(this.physics.x, this.physics.y + 2.1 - pf * 3.1, this.physics.z + .8);
 			this.camera.position.copy(this._camPos);
 			this.camera.lookAt(this._camLook);
+			const menuFov = 60 + pf * 14;
+			if (Math.abs(this.camera.fov - menuFov) > .1) {
+				this.camera.fov = MathUtils.damp(this.camera.fov, menuFov, 6, dt);
+				this.camera.updateProjectionMatrix();
+			}
 			return;
 		}
 		this.computeRigAnchor(this._v4);
@@ -71233,7 +71205,7 @@ var TruckSimEngine = class TruckSimEngine {
 			this.truck.cabSuspensionGroup.localToWorld(this._v1);
 			const forwardWeight = Math.max(0, Math.cos(this.cockpitLookYaw));
 			const lookYaw = this.cockpitLookYaw - this.physics.steerNorm * .1 * forwardWeight;
-			const lookPitch = this.cockpitLookPitch - .014 * forwardWeight;
+			const lookPitch = this.cockpitLookPitch - (.014 + pf * .018) * forwardWeight;
 			const cosP = Math.cos(lookPitch);
 			const localLookX = -Math.sin(lookYaw) * cosP * 22;
 			const localLookY = Math.sin(lookPitch) * 22;
@@ -71248,13 +71220,13 @@ var TruckSimEngine = class TruckSimEngine {
 			this.camera.position.copy(this._camPos);
 			this._camLook.lerp(this._v2, 1 - Math.exp(-18 * dt));
 			this.camera.lookAt(this._camLook);
-			const targetFov = MathUtils.clamp(68 + this.cockpitFovOffset + Math.min(7, Math.abs(this.physics.speedMs) * .24), 44, 88);
+			const targetFov = MathUtils.clamp(68 + pf * 14 + this.cockpitFovOffset + Math.min(7, Math.abs(this.physics.speedMs) * .24), 48, 96);
 			this.camera.fov = MathUtils.damp(this.camera.fov, targetFov, 7, dt);
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "hood") {
 			this._v1.set(0, 3.16, -2.02);
 			this.truck.cabSuspensionGroup.localToWorld(this._v1);
-			this._v2.set(this.physics.steerNorm * 1.8, 2.45, -24);
+			this._v2.set(this.physics.steerNorm * 1.8, 2.45 - pf * .18, -24);
 			this.truck.cabSuspensionGroup.localToWorld(this._v2);
 			if (this.camBlendTimer > 0 && this._camPos.distanceToSquared(this._v1) > 4e-4) this._camPos.lerp(this._v1, 1 - Math.exp(-12 * dt));
 			else {
@@ -71264,7 +71236,7 @@ var TruckSimEngine = class TruckSimEngine {
 			this.camera.position.copy(this._camPos);
 			this._camLook.lerp(this._v2, 1 - Math.exp(-15 * dt));
 			this.camera.lookAt(this._camLook);
-			const targetFov = MathUtils.clamp(64 + this.cockpitFovOffset, 44, 84);
+			const targetFov = MathUtils.clamp(64 + pf * 14 + this.cockpitFovOffset, 46, 92);
 			this.camera.fov = MathUtils.damp(this.camera.fov, targetFov, 7, dt);
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "side") {
@@ -71273,18 +71245,18 @@ var TruckSimEngine = class TruckSimEngine {
 			const rightZ = -Math.sin(h);
 			const fwdX = -Math.sin(h);
 			const fwdZ = -Math.cos(h);
-			const baseSideDist = (this.physics.trailerAttached ? 15.2 : 10.6) * this.chaseZoomScale;
+			const baseSideDist = (this.physics.trailerAttached ? 15.2 : 10.6) * this.chaseZoomScale * distBoost;
 			const speedLead = MathUtils.clamp(this.physics.speedMs * .14, -2, 3.2);
-			const sideHeight = (this.physics.trailerAttached ? 2.1 : 1.55) * Math.sqrt(this.chaseZoomScale);
+			const sideHeight = (this.physics.trailerAttached ? 2.1 : 1.55) * Math.sqrt(this.chaseZoomScale) + pf * .7;
 			this._v1.set(this._followAnchor.x + rightX * baseSideDist + fwdX * (1.8 + speedLead), this._followAnchor.y + sideHeight, this._followAnchor.z + rightZ * baseSideDist + fwdZ * (1.8 + speedLead));
 			this.clampExteriorCameraSafe(this._v1, this._followAnchor);
 			const blendRate = this.camBlendTimer > 0 ? 10 : 7.5;
 			this._camPos.lerp(this._v1, 1 - Math.exp(-blendRate * dt));
-			this._v2.set(this._followAnchor.x + fwdX * (1.2 + speedLead * .45), this._followAnchor.y - .15, this._followAnchor.z + fwdZ * (1.2 + speedLead * .45));
+			this._v2.set(this._followAnchor.x + fwdX * (1.2 + speedLead * .45), this._followAnchor.y - .15 - pf * .85, this._followAnchor.z + fwdZ * (1.2 + speedLead * .45));
 			this._camLook.lerp(this._v2, 1 - Math.exp(-10 * dt));
 			this.camera.position.copy(this._camPos);
 			this.camera.lookAt(this._camLook);
-			const targetFov = 55 + Math.min(7, Math.abs(this.physics.speedMs) * .22);
+			const targetFov = 55 + pf * 15 + Math.min(7, Math.abs(this.physics.speedMs) * .22);
 			this.camera.fov = MathUtils.damp(this.camera.fov, targetFov, 5, dt);
 			this.camera.updateProjectionMatrix();
 		} else if (this.cameraMode === "orbit") {
@@ -71293,30 +71265,31 @@ var TruckSimEngine = class TruckSimEngine {
 			this.orbitPitch = MathUtils.damp(this.orbitPitch, this.targetOrbitPitch, 10.5, dt);
 			this.orbitDist = MathUtils.damp(this.orbitDist, this.targetOrbitDist, 9.5, dt);
 			const worldYaw = this.smoothedFollowHeading + this.orbitYawOffset;
-			const horiz = Math.cos(this.orbitPitch) * this.orbitDist;
+			const effDist = this.orbitDist * distBoost;
+			const horiz = Math.cos(this.orbitPitch) * effDist;
 			const anchorY = this.cameraOrbitPreset === "bottom" ? this._followAnchor.y - .2 : this._followAnchor.y;
-			this._v1.set(this._followAnchor.x + Math.sin(worldYaw) * horiz, anchorY + Math.sin(this.orbitPitch) * this.orbitDist, this._followAnchor.z + Math.cos(worldYaw) * horiz);
+			this._v1.set(this._followAnchor.x + Math.sin(worldYaw) * horiz, anchorY + Math.sin(this.orbitPitch) * effDist, this._followAnchor.z + Math.cos(worldYaw) * horiz);
 			this.clampExteriorCameraSafe(this._v1, this._followAnchor);
 			const posRate = this.camBlendTimer > 0 ? 10 : 14;
 			this._camPos.lerp(this._v1, 1 - Math.exp(-posRate * dt));
-			this._v2.set(this._followAnchor.x, this.cameraOrbitPreset === "bottom" ? this._followAnchor.y + .15 : this._followAnchor.y, this._followAnchor.z);
+			this._v2.set(this._followAnchor.x, (this.cameraOrbitPreset === "bottom" ? this._followAnchor.y + .15 : this._followAnchor.y) - pf * .75, this._followAnchor.z);
 			this._camLook.lerp(this._v2, 1 - Math.exp(-14 * dt));
 			this.camera.position.copy(this._camPos);
 			this.camera.lookAt(this._camLook);
-			this.camera.fov = MathUtils.damp(this.camera.fov, 58, 6, dt);
+			this.camera.fov = MathUtils.damp(this.camera.fov, 58 + pf * 15, 6, dt);
 			this.camera.updateProjectionMatrix();
 		} else {
-			const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale;
-			const height = (this.physics.trailerAttached ? 6.4 : 4.8) * (.45 + .55 * this.chaseZoomScale);
+			const dist = (this.physics.trailerAttached ? 17.5 : 11.5) * this.chaseZoomScale * distBoost;
+			const height = (this.physics.trailerAttached ? 6.4 : 4.8) * (.45 + .55 * this.chaseZoomScale) * (1 + pf * .16);
 			this._v1.set(this.physics.x + Math.sin(this.smoothedFollowHeading) * dist, this.physics.y + height, this.physics.z + Math.cos(this.smoothedFollowHeading) * dist);
 			this.clampExteriorCameraSafe(this._v1, this._followAnchor);
 			const blendRate = this.camBlendTimer > 0 ? 10 : 7;
 			this._camPos.lerp(this._v1, 1 - Math.exp(-blendRate * dt));
-			this._v2.set(this.physics.x - Math.sin(this.physics.heading) * 4.5, this.physics.y + 2.4, this.physics.z - Math.cos(this.physics.heading) * 4.5);
+			this._v2.set(this.physics.x - Math.sin(this.physics.heading) * 4.5, this.physics.y + 2.4 - pf * 1.15, this.physics.z - Math.cos(this.physics.heading) * 4.5);
 			this._camLook.lerp(this._v2, 1 - Math.exp(-10 * dt));
 			this.camera.position.copy(this._camPos);
 			this.camera.lookAt(this._camLook);
-			const targetFov = 58 + Math.min(10, Math.abs(this.physics.speedMs) * .35);
+			const targetFov = 58 + pf * 15 + Math.min(10, Math.abs(this.physics.speedMs) * .35);
 			this.camera.fov = MathUtils.damp(this.camera.fov, targetFov, 4, dt);
 			this.camera.updateProjectionMatrix();
 		}
@@ -71731,7 +71704,6 @@ function App() {
 	const [savedSession, setSavedSession] = (0, import_react.useState)(() => loadSavedDriveSession());
 	const [preferredTransmission, setPreferredTransmission] = (0, import_react.useState)(() => loadTransmissionMode());
 	const [graphicsQuality, setGraphicsQuality] = (0, import_react.useState)(() => loadGraphicsQuality());
-	const [isPortraitMobile, setIsPortraitMobile] = (0, import_react.useState)(false);
 	const inGameRef = (0, import_react.useRef)(false);
 	const pausedRef = (0, import_react.useRef)(false);
 	(0, import_react.useEffect)(() => {
@@ -71767,14 +71739,6 @@ function App() {
 			saveDriveSession(snap);
 			setSavedSession(snap);
 		}
-	}, []);
-	(0, import_react.useEffect)(() => {
-		const checkOrient = () => {
-			setIsPortraitMobile(window.innerWidth < 540 && window.innerHeight > window.innerWidth);
-		};
-		checkOrient();
-		window.addEventListener("resize", checkOrient);
-		return () => window.removeEventListener("resize", checkOrient);
 	}, []);
 	(0, import_react.useEffect)(() => {
 		const mount = canvasMountRef.current;
@@ -72056,81 +72020,80 @@ function App() {
 		});
 	}, []);
 	const hasNextCareerMission = Boolean(telemetry.mission.contractId && DELIVERY_CONTRACTS.some((c) => c.requiredPreviousId === telemetry.mission.contractId));
-	return /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-		className: "fixed inset-0 w-screen h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]",
-		children: [
-			/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				ref: canvasMountRef,
-				className: "absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-0"
-			}),
-			contextLost && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed inset-0 z-50 bg-[#0b0f17] flex items-center justify-center p-6 text-center",
-				children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
-					className: "max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6",
-					children: [
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
-							className: "font-display text-xl font-bold text-white",
-							children: "Graphics Context Paused"
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
-							className: "text-sm text-slate-400 mt-2",
-							children: "The WebGL graphics context was interrupted. Tap reload to restore the 3D engine."
-						}),
-						/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
-							onClick: () => window.location.reload(),
-							className: "mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm",
-							children: "Restore Simulator"
-						})
-					]
+	return /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+		className: "fixed inset-0 w-[100vw] h-[100dvh] max-w-[100vw] max-h-[100dvh] overflow-hidden bg-[#0b0f17]",
+		children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+			className: "portrait-stage",
+			children: [
+				/* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					ref: canvasMountRef,
+					className: "absolute inset-0 w-full h-full max-w-full max-h-full overflow-hidden z-0"
+				}),
+				contextLost && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
+					className: "absolute inset-0 z-50 bg-[#0b0f17] flex items-center justify-center p-6 text-center",
+					children: /* @__PURE__ */ (0, import_jsx_runtime.jsxs)("div", {
+						className: "max-w-sm bg-slate-900 border border-slate-700 rounded-2xl p-6",
+						children: [
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("h2", {
+								className: "font-display text-xl font-bold text-white",
+								children: "Graphics Context Paused"
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("p", {
+								className: "text-sm text-slate-400 mt-2",
+								children: "The WebGL graphics context was interrupted. Tap reload to restore the 3D engine."
+							}),
+							/* @__PURE__ */ (0, import_jsx_runtime.jsx)("button", {
+								onClick: () => window.location.reload(),
+								className: "mt-4 px-5 py-2.5 rounded-xl bg-amber-500 text-slate-950 font-semibold text-sm",
+								children: "Restore Simulator"
+							})
+						]
+					})
+				}),
+				showroomOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VehicleShowroom360, {
+					engine: engineRef.current,
+					state: showroomState,
+					returnLabel: inGame ? "Back to Game" : "Main Menu",
+					onClose: handleCloseShowroom
+				}) : !inGame ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MainMenu, {
+					career,
+					savedSession,
+					preferredTransmission,
+					onChangeTransmission: handleChangeTransmission,
+					graphicsQuality,
+					onChangeGraphicsQuality: handleChangeGraphicsQuality,
+					onSelectPaint: handleSelectPaint,
+					onBuyPaint: handleBuyPaint,
+					onOpenShowroom: handleOpenShowroom,
+					onContinueSaved: handleContinueSavedSession,
+					onLaunch: handleLaunch
+				}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DrivingHUD, {
+					engine: engineRef.current,
+					telemetry,
+					gameMode,
+					graphicsQuality,
+					onChangeGraphicsQuality: handleChangeGraphicsQuality,
+					showMirrors,
+					onToggleMirrors: handleToggleMirrors,
+					showRearCam,
+					onToggleRearCam: handleToggleRearCam,
+					onShiftUp: handleShiftUp,
+					onShiftDown: handleShiftDown,
+					onSetGear: handleSetGear,
+					onToggleTransmission: handleToggleTransmission,
+					onEmergencyRefuel: handleEmergencyRefuel,
+					muted,
+					onToggleMute: handleToggleMute,
+					paused,
+					onTogglePause: handleTogglePause,
+					onReturnToMenu: handleReturnToMenu,
+					onRestartMission: handleRestartMission,
+					hasNextCareerMission,
+					onNextCareerMission: handleNextCareerMission,
+					onOpenShowroom: handleOpenShowroom
 				})
-			}),
-			isPortraitMobile && inGame && /* @__PURE__ */ (0, import_jsx_runtime.jsx)("div", {
-				className: "fixed top-12 left-1/2 -translate-x-1/2 z-40 px-3 py-1 rounded-md bg-amber-500 text-slate-950 text-[11px] font-semibold whitespace-nowrap shadow-lg",
-				children: "Rotate phone to landscape for wide cockpit & pedals"
-			}),
-			showroomOpen ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(VehicleShowroom360, {
-				engine: engineRef.current,
-				state: showroomState,
-				returnLabel: inGame ? "Back to Game" : "Main Menu",
-				onClose: handleCloseShowroom
-			}) : !inGame ? /* @__PURE__ */ (0, import_jsx_runtime.jsx)(MainMenu, {
-				career,
-				savedSession,
-				preferredTransmission,
-				onChangeTransmission: handleChangeTransmission,
-				graphicsQuality,
-				onChangeGraphicsQuality: handleChangeGraphicsQuality,
-				onSelectPaint: handleSelectPaint,
-				onBuyPaint: handleBuyPaint,
-				onOpenShowroom: handleOpenShowroom,
-				onContinueSaved: handleContinueSavedSession,
-				onLaunch: handleLaunch
-			}) : /* @__PURE__ */ (0, import_jsx_runtime.jsx)(DrivingHUD, {
-				engine: engineRef.current,
-				telemetry,
-				gameMode,
-				graphicsQuality,
-				onChangeGraphicsQuality: handleChangeGraphicsQuality,
-				showMirrors,
-				onToggleMirrors: handleToggleMirrors,
-				showRearCam,
-				onToggleRearCam: handleToggleRearCam,
-				onShiftUp: handleShiftUp,
-				onShiftDown: handleShiftDown,
-				onSetGear: handleSetGear,
-				onToggleTransmission: handleToggleTransmission,
-				onEmergencyRefuel: handleEmergencyRefuel,
-				muted,
-				onToggleMute: handleToggleMute,
-				paused,
-				onTogglePause: handleTogglePause,
-				onReturnToMenu: handleReturnToMenu,
-				onRestartMission: handleRestartMission,
-				hasNextCareerMission,
-				onNextCareerMission: handleNextCareerMission,
-				onOpenShowroom: handleOpenShowroom
-			})
-		]
+			]
+		})
 	});
 }
 // src/main.tsx
